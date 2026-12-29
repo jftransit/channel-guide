@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="build" content="19" />
+<meta name="build" content="20" />
 <meta http-equiv="Cache-Control" content="no-cache" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta name="theme-color" content="#0a1e63" />
@@ -368,18 +368,22 @@
 
 <script>
 "use strict";
-/* Build 19 — TUNING/poster now clear the moment the picture is
-   actually moving (playing, timeupdate, presented frames, and a
-   cumulative watchdog), never sit over a playing picture, and
-   recovery never swaps away from a moving picture. The slowest
-   CH 4 / CH 7 features (measured ~3 MB stream indexes) were
-   replaced with measured small-index, sound-verified shorts, so
-   those channels also have a genuinely fast silent-swap pool.
-   Recovery stays invisible: poster slate + TUNING only, the
-   scheduled show gets a few real seconds, then a silent swap.
+/* Build 20 — TUNING has a hard 12-second cap per flip, on its
+   own independent timer: it clears by then no matter what events
+   do or don't fire, and silent recovery behind the poster slate
+   can never bring it back or extend it. Only a fresh flip (or a
+   stall after the picture was moving) can show it again, again
+   for 12 seconds max. CH 18 audit: three members-only JF Transit
+   videos (Astoria, SEPTA elevated, Six Cities Amtrak) replaced
+   with verified public JF videos. Slowest CH 6 / CH 7 titles
+   (measured 2.2 MB stream indexes) replaced with measured
+   small-index, sound-verified episodes/shorts, giving CH 6 a
+   genuinely fast silent-swap pool too. Recovery stays invisible:
+   poster slate + TUNING only, the scheduled show gets a few real
+   seconds, then a silent swap.
    Bump this number (and the build meta tag) on every deploy so
    phones holding a stale cached copy can tell. */
-var BUILD=19;
+var BUILD=20;
 function isPhone(){
   return (window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)
     ||window.innerWidth<=980
@@ -464,17 +468,17 @@ var CHANNELS = [
   ["Randy Rides Alone",1934,"RandyRidesAlone","RandyRideAlone_512kb.mp4",3140,"A young John Wayne rides into a town terrorized by outlaws and sorts it out the fast way."],
   ["Paradise Canyon",1935,"ParadiseCanyon","ParadiseCanyon_512kb.mp4",3187,"John Wayne goes undercover with a traveling medicine show to bust a counterfeiting ring on the border."],
   ["The Trail Beyond",1934,"TheTrailBeyond1934","TheTrailBeyond1934_512kb.mp4",3294,"John Wayne heads into the Canadian wilderness hunting a gold mine and a missing girl."],
-  ["Utah",1945,"Utah_","Utah_512kb.mp4",3183,"Roy Rogers, Dale Evans and the Sons of the Pioneers save the ranch — with songs."],
-  ["Under Western Stars",1938,"UnderWesternStars","UnderWesternStars_512kb.mp4",3881,"Roy Rogers' first starring western: a singing cowboy takes on the men stealing the ranchers' water — with songs."]
+  ["The Roy Rogers Show: Ranch War","1950s","The_Roy_Rogers_Show_-_Ranch_War","The_Roy_Rogers_Show_-_Ranch_War_512kb.mp4",1551,"Roy Rogers, Dale Evans and Trigger ride into a ranch war in Paradise Valley."],
+  ["The Roy Rogers Show: Outlaw's Girl","1950s","TheRoyRogersShow-OutlawsGirl","The_Roy_Rogers_Show_-_Outlaws_Girl_512kb.mp4",1548,"Roy Rogers and Dale Evans take on outlaws in Paradise Valley, with Trigger and Bullet along for the ride."]
  ]},
  {num:7, call:"COMEDY", name:"Comedy Vault", shows:[
   ["Steamboat Bill, Jr.",1928,"STEAMBOATBILLJR.1928BusterKeaton","STEAMBOAT BILL, JR. (1928) -- Buster Keaton.mp4",4149,"Buster Keaton vs. a cyclone — including the famous falling-house-facade stunt."],
   ["Disorder in the Court",1936,"disorder_in_the_court","disorder_in_the_court_512kb.mp4",997,"The Three Stooges are star witnesses in a murder trial, and the courtroom never recovers."],
   ["The Flying Deuces",1939,"TheFlyingDeuces360p","The-Flying-Deuces-360p.mp4",3905,"Laurel and Hardy join the French Foreign Legion. It goes about as well as you'd expect."],
   ["One Week",1920,"OneWeek512kb","One_Week_512kb.mp4",1337,"Buster Keaton and his bride build a do-it-yourself house from a kit — in one week. With a musical score."],
-  ["Jack and the Beanstalk",1952,"jack_and_the_beanstalk_ipod","jackandthebeanstalk_512kb.mp4",4898,"Abbott and Costello climb the beanstalk: Lou is Jack, Bud is the butcher, and the giant is very hungry."],
+  ["Sing a Song of Six Pants",1947,"sing_a_song_of_six_pants","sing_a_song_of_six_pants_512kb.mp4",1017,"The Three Stooges run a tailor shop, and a gang of bank robbers hides its loot in a pair of pants."],
   ["Malice in the Palace",1949,"malice_in_the_palace","malice_in_the_palace_512kb.mp4",945,"The Three Stooges run a cafe and get tangled up in a stolen diamond and a very angry emir."],
-  ["The Little Shop of Horrors",1960,"TheLittleShopOfHorrors1960_765","TheLittleShopOfHorrors1960.mp4",4288,"Roger Corman's two-day wonder: a man-eating plant, and a very young Jack Nicholson as a masochistic dental patient."]
+  ["Brideless Groom",1947,"brideless_groom","brideless_groom_512kb.mp4",999,"Shemp has to get married fast to collect an inheritance, and Moe and Larry round up the brides."]
  ]},
  {num:8, call:"SCIFI", name:"Sci-Fi Theater", shows:[
   ["Santa Claus Conquers the Martians",1964,"SantaClausConquerstheMartians1964","SantaClausConquerstheMartians1964.mp4",4857,"Martians kidnap Santa Claus because their kids have never had a Christmas. The beloved holiday cult classic."],
@@ -568,11 +572,11 @@ var CHANNELS = [
   ["Make Mine Freedom",1948,"MakeMine1948","MakeMine1948_512kb.mp4",570,"A cartoon salesman pitches an ism in a bottle; John Q. Public thinks it over."]
  ]},
  {num:18, call:"JF", name:"JF Transit", shows:[
-  ["A Look at N & W Subway Trains in Astoria!",2026,"yt:HRCP0z3nXX0","",380,"JF TRANSIT trackside in Astoria, Queens, catching N and W trains rolling through."],
+  ["Train Action at Alabama Avenue Station",2026,"yt:fFb-M2stOVc","",389,"JF TRANSIT at Alabama Avenue station in Brooklyn, catching the trains rolling through."],
   ["2026 Was a BIG Year at Concourse Yard!",2026,"yt:jrV7aHga_8s","",2274,"A full year of train action at the Concourse Yard in the Bronx."],
-  ["Visiting Some of SEPTA's Elevated Train Stations!",2026,"yt:rCpTEXWESJI","",538,"JF TRANSIT rides SEPTA's Market-Frankford Line in Philadelphia."],
+  ["Late Night Concourse Yard Train Action!",2026,"yt:paxhI5AbjA4","",587,"Late-night train action at the Concourse Yard in the Bronx."],
   ["One Station. Endless Metro-North Trains!",2026,"yt:a-eX6o7odcQ","",1211,"Metro-North trains just keep coming at one busy station."],
-  ["Six Cities of Amtrak Action! Acela, Regionals & More!",2026,"yt:9IBQlZzbfdI","",1122,"Amtrak action across six cities — Acelas, Regionals and more."],
+  ["All Kinds of Train Action on Metro-North! (M3A, M7, M8)",2026,"yt:Rcm6G0-UkXs","",627,"Metro-North M3A, M7 and M8 trains in action."],
   ["Redbirds Take Over The Bronx!",2026,"yt:jTcR8jPMbJg","",544,"Classic Redbird subway cars back in action in the Bronx."],
   ["Brooklyn's Broadway Junction Is Getting a $400 Million Makeover!",2026,"yt:_vfzlQEa664","",882,"Inside the Broadway Junction rebuild in Brooklyn."],
   ["Bronx Subway Action Is Better With an R211A!",2026,"yt:02dA_CMe3-I","",966,"R211A action on Bronx subway lines."],
@@ -709,7 +713,7 @@ var CHANNELS = [
    redirects to one of these anyway; going straight there saves about a
    second on every flip. If a host ever moves, playback falls back to the
    plain address automatically (see loadShow). */
-var NODES = {"film-plan-9-from-outer-space": "ia800809/20", "buster-keaton-sherlock-jr.-1924": "ia803105/11", "JungleBook": "dn801206/0", "cc-small-fry-512-k-512kb": "dn600208/0", "Popeye_Out_of_the_Punch_1956": "dn800307/0", "Popeye_Floor_Flusher_1954": "dn601204/0", "GoodSpor1950": "dn600307/0", "03xx86EXvYoNTc2etsbFENuvcEqB3F": "dn601201/0", "NewsPara1942": "dn600305/0", "autobiography_of_a_jeep": "dn600200/0", "CombatAm1945": "dn801204/0", "DDayMinu1945": "dn601202/0", "Birthoft1945": "dn800300/0", "Chevrole1936_3": "dn800204/0", "Chevrole1937_2": "dn800300/0", "Chevrole1938": "dn800208/0", "Wonderfu1960": "dn801200/0", "ybylcollection": "dn600304/0", "whatsMyLine": "dn801200/0", "Game_Show_Lucille_Ball": "dn600303/0", "Beat_The_Clock": "dn600200/0", "SherlockHolmes1954": "dn801208/0", "DragnetTheHumanBomb": "dn600308/0", "TheCiscoKidpublicdomain": "dn800305/0", "annieoakleys01": "dn600306/0", "Understandin_2": "dn801202/0", "1951-cry-danger-grito-de-terror-parrish-ve-version-en-espanol": "dn710008.ca.archive.org/0", "TheGeneral": "dn800308/0", "CollegeDays": "dn720402.ca.archive.org/0", "NothingSacred": "dn600309/0", "flight_of_apollo_11": "dn600307/0", "Apollo_8_-_Go_For_TLI": "dn600205/0", "HoustonWeveGotAProblem": "dn800206/0", "Apollo_9__Three_To_Make_Ready": "dn800304/0", "gov.ntis.ava03129vnb1": "dn600306/0", "OzzieHarriet--Chess_Set": "dn600206/0", "richard_diamond_-_1x06_the_chess_player": "dn800201/0", "1925VsevolodPudovkinShakhmatnayaGoryachkaChessFever": "dn801206/0", "Jackie_Robinson_Story_The": "dn600300/0", "MakeRoomForDaddy-TheLittleLeague1955": "dn800308/0", "mexican-baseball-1947": "dn800205/0", "1959-10-05_West_Coast_Hails_First_World_Series": "dn601205/0", "TheBasketballFix1951": "dn600300/0", "TheAdventuresOfOzzieAndHarriet-BasketballPlayersEp115": "dn800302/0", "Football_Hero--Ozzie-Harriet": "dn710901.ca.archive.org/0", "csalh_000034": "dn710202.ca.archive.org/0", "you-gotta-be-a-football-hero-1935": "dn721904.ca.archive.org/0", "the-football-toucher-downer-1937": "dn710204.ca.archive.org/0", "hi_de_ho": "dn800307/0", "Reet_Petite_and_Gone": "dn800302/0", "black-and-tan-film": "dn801204/0", "st-louis-blues-1929": "dn600203/0", "rock_rock_rock": "dn710301.ca.archive.org/0", "RockBabyRock": "dn711008.ca.archive.org/0", "RickysBigNight": "dn710909.ca.archive.org/0", "Popeye_forPresident": "dn801208/0", "bb_snow_white": "dn800205/0", "superman_the_mechanical_monsters": "dn801201/0", "gullivers_travels1939": "dn801204/0", "bb_minnie_the_moocher": "dn800302/0", "popeye_shuteye_popeye": "dn601202/0", "superman_1941": "dn801208/0", "popeye_patriotic_popeye": "dn600300/0", "sherlockjr1924_201909": "dn800200/0", "middleton_family_worlds_fair_1939": "dn600309/0", "CarnivalofSouls": "dn600308/0", "cco_attackofthegiantleeches": "dn800307/0", "Detour": "dn800203/0", "ScarletStreet": "dn600200/0", "TheStranger_0": "dn800308/0", "kansascityconfidencial": "dn801200/0", "Utah_": "dn600305/0", "AbileneTown": "dn800208/0", "AfricaScreams": "dn800306/0", "SantaClausConquerstheMartians1964": "dn801203/0", "teenagers_from_outerspace": "dn600302/0", "giant_gila_monster": "dn800205/0", "The_Killer_Shrews": "dn800304/0", "lost_world": "dn800301/0", "The_Wasp_Women": "dn600203/0", "dick_tracy_meets_gruesome": "dn600304/0", "DickTracyvsCueball": "dn800305/0", "ThePhantomoftheOpera": "dn600306/0", "his_girl_friday_ipod": "dn601203/0", "Nosferatu1922_58": "ia801809/25", "plan-9-from-outer-space_202009": "dn600305/0", "NightOfTheLivingDead-MPEG": "dn600306/0", "the_brain_that_wouldnt_die_ipod": "dn600303/0", "House_On_Haunted_Hill.avi": "dn800307/0", "Angel.and.the.Badman": "dn600302/0", "RandyRidesAlone": "dn800301/0", "TheTrailBeyond1934": "dn600207/0", "SantaFeTrail1940": "dn800301/0", "Suddenly_1954": "dn801204/0", "doa_ipod": "dn601202/0", "BeatTheDevil1953": "dn600206/0", "TheLittleShopOfHorrors1960_765": "dn600204/0", "STEAMBOATBILLJR.1928BusterKeaton": "dn601206/0", "TheFlyingDeuces360p": "dn600302/0", "RogerCormansTheTerror720p": "dn600203/0", "White_Zombie_ACM": "dn600300/0", "SPIDERBABY1964_0": "ia801905/4", "TheAmazingTransparentMan1960": "dn800203/0", "TheMostDangerousGame": "dn600302/0", "dick_tracys_dilemma": "dn800301/0", "sherlockhomesterrorbynight": "dn601205/0", "the_woman_in_green_1945": "dn600309/0", "JungleBook1942_201701": "dn800208/0", "MercurygeminiapolloOverview": "dn800305/0", "SpaceShuttleLaunchAndLandingHighlights": "dn600301/0", "bb_chess_nuts": "dn800302/0", "ThomasSmithChess": "dn800309/0", "WhatMake1952": "dn600300/0", "WorkingD1957": "dn800307/0", "6240_Lady_and_the_Stock_Exchange_The_01_01_01_04": "dn801207/0", "WhatIsMo1947": "dn800208/0", "Usingthe1947": "dn601209/0", "MakeMine1948": "dn800205/0", "QuevivaMexico": "dn800303/0", "1944-bluebeard-barbazul-edgar-g.-ulmer-ve": "dn800304/0", "1941-lady-scarface-frank-woodruff-ve": "dn600202/0", "elgabinetedeldoctorcaligari1920vose": "dn600204/0", "UnChienAndalou_313": "dn600207/0", "SilentWa1945": "dn600305/0", "gov.archives.arc.649611": "dn601208/0", "306-3105": "dn600302/0", "4099_The_Fundamentals_of_Tennis": "dn800208/0", "4098_Beginning_Tennis": "dn800309/0", "BillTilden-AdvancedTennis": "dn800309/0", "alias-the-champ-republic": "dn600206/0", "univNewsGirlWrestlers": "dn800304/0", "1950-gorgeous-george-vs-larry-moquin-nwa-los-angeles": "dn800309/0", "621211TheJackBennyProgramS13e11JackRefereesAWrestlingMatch": "dn800202/0", "Asked_For_It_1": "dn800300/0", "1929-dick-shikat-vs-toots-mondt": "dn800300/0", "the_phantom_creeps_ep12": "dn600308/0", "tormented": "dn801206/0", "ManosTheHandsofFate": "dn800304/0", "TheScreamingSkull": "dn801209/0", "Molly_MooCow_and_the_Butterflies_1935": "dn600209/0", "parrotville-post-office-1935": "dn600300/0", "OldMotherHubbardUBIwerksComiColor": "dn601201/0", "PussInBoots1934": "dn801202/0", "TheValiantTailor": "dn600200/0", "spinning-mice-1935": "dn800309/0", "little-lamby-1937": "dn600207/0", "hunky-and-spunky": "dn601207/0", "greedy-humpty-dumpty-1936": "dn600205/0", "BalloonLand": "dn800308/0", "the-parrotville-fire-department-1934": "dn800300/0", "molly-moo-cow-and-rip-van-winkle-1935": "dn800306/0", "EducatedFish-1937": "dn601208/0", "small-fry-1939": "dn600208/0", "Jolly_Fish_1932": "dn600205/0", "Popeye_meetsSinbadtheSailor": "dn601204/0", "the-haunted-ship_1930": "ia800704/15", "MollyMooCowAndRobinsonCrusoe": "dn601202/0", "Peeping_Penguins_1937": "dn800309/0", "hawaiian-birds-1936": "dn800201/0", "ThePlayfulPolarBears-1938": "dn600305/0", "Fiddlesticks1930UbIwerks": "dn800308/0", "BirdsofP1938": "dn801200/0", "Animalsi1937": "dn600204/0", "insect_zoo": "dn800303/0", "Yellowstone_": "dn800303/0", "gov.archives.arc.52645": "dn800306/0", "animals_in_the_service_of_man_1": "dn801206/0", "Bonanza_-_The_Trail_Gang": "dn800304/0", "Beverly_Hillbillies_Ep01_The_Clampetts_Strike_Oil": "dn801200/0", "Bonanza-BitterWater": "dn800307/0", "Beverly_Hillbillies_Ep07_The_Servants": "dn800200/0", "Bonanza_-_Day_Of_Reckoning": "dn600302/0", "BattleOfMidway": "dn801205/0", "MemphisBelle": "dn800300/0", "gov.archives.arc.37448": "dn800303/0", "ToTheShoresOfIwoJima": "dn601204/0", "gov.archives.arc.13113": "dn801202/0", "FURY.IN.THE.PACIFIC": "dn800302/0", "battle_of_san_pietro": "dn800201/0", "Designfo1956": "dn801209/0", "American1958": "dn600308/0", "TouchofM1961": "dn800200/0", "FreedomH1956": "dn600300/0", "StopDriv1959": "dn600303/0", "last_date": "dn800302/0", "HomeEcon1951": "dn801201/0", "DinnerPa1945": "dn601201/0", "FamilyLi1949": "dn600302/0", "YourFami1948": "dn801202/0", "OurChang1957": "dn801203/0", "pdburnsallen": "dn800308/0", "Dreams_Joan": "dn800300/0", "Corliss_The_Cheerleader": "dn601202/0", "My_Little_Margie--Friend_for_Roberta": "dn800300/0", "PrivateSecretary-LittleCaesarofBleekerStreet1956": "dn601201/0", "You_Bet_Your_Life_Groucho": "dn801207/0", "You_Bet_Your_Life_Clock": "dn601204/0", "BeatTheClock13October1951": "dn601201/0", "TruthConsequences1955": "dn800207/0", "Queen_For_A_Day": "ia801509/27", "PeopleAreFunny1958": "dn801205/0", "strikeItRich-26August1955": "dn800202/0", "Dragnet1951": "dn600300/0", "DragnetTheBigHitRunKiller": "dn801208/0", "RacketSquadTheSystem": "dn801208/0", "RacketSquadTheSoftTouch": "dn801209/0", "SherlockHolmes-TheCaseoftheShyBallerina": "dn800206/0", "Mr.AndMrs.NorthFormulaForTrouble": "dn800304/0", "DangerousAssignment-TheBhandaraStory": "dn800309/0", "The_Roy_Rogers_Show_-_Ranch_War": "dn600302/0", "AnnieOakleySanta": "dn600204/0", "the-range-rider": "dn800204/0", "BuffaloBillJr-Firstposse1955": "dn601200/0", "SergeantPrestonOfTheYukon-TheBlackAce": "dn801201/0", "SkyKing-BulletBait": "dn800208/0", "adventuresofchampion": "dn800304/0", "HowdyDoody10July1950": "dn800207/0", "1954circus": "ia800808/20", "Super-Circus_1956": "dn800205/0", "SergeantPrestonOfTheYukon-BlindJustice": "dn800302/0", "OurHospitality_29": "dn800306/0", "ABucketofBlood": "dn800201/0", "BeastFromHauntedCave": "dn601202/0", "Fear_in_the_Night": "dn801207/0", "Hitch_Hiker": "dn600307/0", "He_Walked_By_Night.avi": "dn600309/0", "SagebrushTrail": "dn801202/0", "ParadiseCanyon": "dn800305/0", "UnderWesternStars": "dn801202/0", "jack_and_the_beanstalk_ipod": "dn800301/0", "Sabotage_1936": "dn601208/0", "sportsbeamswrestlingthrills": "dn600202/0", "TheScreamingSkull1958": "dn801208/0", "1941-paper-bullets-balas-de-papel-phil-rosen-ve": "dn721608.ca.archive.org/0", "RocknRollRevue": "dn801201/0", "disorder_in_the_court": "dn600203/0", "malice_in_the_palace": "dn801205/0", "OneWeek512kb": "dn601201/0", "the_phantom_creeps_ep1": "dn800304/0", "the_phantom_creeps_ep5": "dn600308/0"};
+var NODES = {"film-plan-9-from-outer-space": "ia800809/20", "buster-keaton-sherlock-jr.-1924": "ia803105/11", "JungleBook": "dn801206/0", "cc-small-fry-512-k-512kb": "dn600208/0", "Popeye_Out_of_the_Punch_1956": "dn800307/0", "Popeye_Floor_Flusher_1954": "dn601204/0", "GoodSpor1950": "dn600307/0", "03xx86EXvYoNTc2etsbFENuvcEqB3F": "dn601201/0", "NewsPara1942": "dn600305/0", "autobiography_of_a_jeep": "dn600200/0", "CombatAm1945": "dn801204/0", "DDayMinu1945": "dn601202/0", "Birthoft1945": "dn800300/0", "Chevrole1936_3": "dn800204/0", "Chevrole1937_2": "dn800300/0", "Chevrole1938": "dn800208/0", "Wonderfu1960": "dn801200/0", "ybylcollection": "dn600304/0", "whatsMyLine": "dn801200/0", "Game_Show_Lucille_Ball": "dn600303/0", "Beat_The_Clock": "dn600200/0", "SherlockHolmes1954": "dn801208/0", "DragnetTheHumanBomb": "dn600308/0", "TheCiscoKidpublicdomain": "dn800305/0", "annieoakleys01": "dn600306/0", "Understandin_2": "dn801202/0", "1951-cry-danger-grito-de-terror-parrish-ve-version-en-espanol": "dn710008.ca.archive.org/0", "TheGeneral": "dn800308/0", "CollegeDays": "dn720402.ca.archive.org/0", "NothingSacred": "dn600309/0", "flight_of_apollo_11": "dn600307/0", "Apollo_8_-_Go_For_TLI": "dn600205/0", "HoustonWeveGotAProblem": "dn800206/0", "Apollo_9__Three_To_Make_Ready": "dn800304/0", "gov.ntis.ava03129vnb1": "dn600306/0", "OzzieHarriet--Chess_Set": "dn600206/0", "richard_diamond_-_1x06_the_chess_player": "dn800201/0", "1925VsevolodPudovkinShakhmatnayaGoryachkaChessFever": "dn801206/0", "Jackie_Robinson_Story_The": "dn600300/0", "MakeRoomForDaddy-TheLittleLeague1955": "dn800308/0", "mexican-baseball-1947": "dn800205/0", "1959-10-05_West_Coast_Hails_First_World_Series": "dn601205/0", "TheBasketballFix1951": "dn600300/0", "TheAdventuresOfOzzieAndHarriet-BasketballPlayersEp115": "dn800302/0", "Football_Hero--Ozzie-Harriet": "dn710901.ca.archive.org/0", "csalh_000034": "dn710202.ca.archive.org/0", "you-gotta-be-a-football-hero-1935": "dn721904.ca.archive.org/0", "the-football-toucher-downer-1937": "dn710204.ca.archive.org/0", "hi_de_ho": "dn800307/0", "Reet_Petite_and_Gone": "dn800302/0", "black-and-tan-film": "dn801204/0", "st-louis-blues-1929": "dn600203/0", "rock_rock_rock": "dn710301.ca.archive.org/0", "RockBabyRock": "dn711008.ca.archive.org/0", "RickysBigNight": "dn710909.ca.archive.org/0", "Popeye_forPresident": "dn801208/0", "bb_snow_white": "dn800205/0", "superman_the_mechanical_monsters": "dn801201/0", "gullivers_travels1939": "dn801204/0", "bb_minnie_the_moocher": "dn800302/0", "popeye_shuteye_popeye": "dn601202/0", "superman_1941": "dn801208/0", "popeye_patriotic_popeye": "dn600300/0", "sherlockjr1924_201909": "dn800200/0", "middleton_family_worlds_fair_1939": "dn600309/0", "CarnivalofSouls": "dn600308/0", "cco_attackofthegiantleeches": "dn800307/0", "Detour": "dn800203/0", "ScarletStreet": "dn600200/0", "TheStranger_0": "dn800308/0", "kansascityconfidencial": "dn801200/0", "Utah_": "dn600305/0", "AbileneTown": "dn800208/0", "AfricaScreams": "dn800306/0", "SantaClausConquerstheMartians1964": "dn801203/0", "teenagers_from_outerspace": "dn600302/0", "giant_gila_monster": "dn800205/0", "The_Killer_Shrews": "dn800304/0", "lost_world": "dn800301/0", "The_Wasp_Women": "dn600203/0", "dick_tracy_meets_gruesome": "dn600304/0", "DickTracyvsCueball": "dn800305/0", "ThePhantomoftheOpera": "dn600306/0", "his_girl_friday_ipod": "dn601203/0", "Nosferatu1922_58": "ia801809/25", "plan-9-from-outer-space_202009": "dn600305/0", "NightOfTheLivingDead-MPEG": "dn600306/0", "the_brain_that_wouldnt_die_ipod": "dn600303/0", "House_On_Haunted_Hill.avi": "dn800307/0", "Angel.and.the.Badman": "dn600302/0", "RandyRidesAlone": "dn800301/0", "TheTrailBeyond1934": "dn600207/0", "SantaFeTrail1940": "dn800301/0", "Suddenly_1954": "dn801204/0", "doa_ipod": "dn601202/0", "BeatTheDevil1953": "dn600206/0", "TheLittleShopOfHorrors1960_765": "dn600204/0", "STEAMBOATBILLJR.1928BusterKeaton": "dn601206/0", "TheFlyingDeuces360p": "dn600302/0", "RogerCormansTheTerror720p": "dn600203/0", "White_Zombie_ACM": "dn600300/0", "SPIDERBABY1964_0": "ia801905/4", "TheAmazingTransparentMan1960": "dn800203/0", "TheMostDangerousGame": "dn600302/0", "dick_tracys_dilemma": "dn800301/0", "sherlockhomesterrorbynight": "dn601205/0", "the_woman_in_green_1945": "dn600309/0", "JungleBook1942_201701": "dn800208/0", "MercurygeminiapolloOverview": "dn800305/0", "SpaceShuttleLaunchAndLandingHighlights": "dn600301/0", "bb_chess_nuts": "dn800302/0", "ThomasSmithChess": "dn800309/0", "WhatMake1952": "dn600300/0", "WorkingD1957": "dn800307/0", "6240_Lady_and_the_Stock_Exchange_The_01_01_01_04": "dn801207/0", "WhatIsMo1947": "dn800208/0", "Usingthe1947": "dn601209/0", "MakeMine1948": "dn800205/0", "QuevivaMexico": "dn800303/0", "1944-bluebeard-barbazul-edgar-g.-ulmer-ve": "dn800304/0", "1941-lady-scarface-frank-woodruff-ve": "dn600202/0", "elgabinetedeldoctorcaligari1920vose": "dn600204/0", "UnChienAndalou_313": "dn600207/0", "SilentWa1945": "dn600305/0", "gov.archives.arc.649611": "dn601208/0", "306-3105": "dn600302/0", "4099_The_Fundamentals_of_Tennis": "dn800208/0", "4098_Beginning_Tennis": "dn800309/0", "BillTilden-AdvancedTennis": "dn800309/0", "alias-the-champ-republic": "dn600206/0", "univNewsGirlWrestlers": "dn800304/0", "1950-gorgeous-george-vs-larry-moquin-nwa-los-angeles": "dn800309/0", "621211TheJackBennyProgramS13e11JackRefereesAWrestlingMatch": "dn800202/0", "Asked_For_It_1": "dn800300/0", "1929-dick-shikat-vs-toots-mondt": "dn800300/0", "the_phantom_creeps_ep12": "dn600308/0", "tormented": "dn801206/0", "ManosTheHandsofFate": "dn800304/0", "TheScreamingSkull": "dn801209/0", "Molly_MooCow_and_the_Butterflies_1935": "dn600209/0", "parrotville-post-office-1935": "dn600300/0", "OldMotherHubbardUBIwerksComiColor": "dn601201/0", "PussInBoots1934": "dn801202/0", "TheValiantTailor": "dn600200/0", "spinning-mice-1935": "dn800309/0", "little-lamby-1937": "dn600207/0", "hunky-and-spunky": "dn601207/0", "greedy-humpty-dumpty-1936": "dn600205/0", "BalloonLand": "dn800308/0", "the-parrotville-fire-department-1934": "dn800300/0", "molly-moo-cow-and-rip-van-winkle-1935": "dn800306/0", "EducatedFish-1937": "dn601208/0", "small-fry-1939": "dn600208/0", "Jolly_Fish_1932": "dn600205/0", "Popeye_meetsSinbadtheSailor": "dn601204/0", "the-haunted-ship_1930": "ia800704/15", "MollyMooCowAndRobinsonCrusoe": "dn601202/0", "Peeping_Penguins_1937": "dn800309/0", "hawaiian-birds-1936": "dn800201/0", "ThePlayfulPolarBears-1938": "dn600305/0", "Fiddlesticks1930UbIwerks": "dn800308/0", "BirdsofP1938": "dn801200/0", "Animalsi1937": "dn600204/0", "insect_zoo": "dn800303/0", "Yellowstone_": "dn800303/0", "gov.archives.arc.52645": "dn800306/0", "animals_in_the_service_of_man_1": "dn801206/0", "Bonanza_-_The_Trail_Gang": "dn800304/0", "Beverly_Hillbillies_Ep01_The_Clampetts_Strike_Oil": "dn801200/0", "Bonanza-BitterWater": "dn800307/0", "Beverly_Hillbillies_Ep07_The_Servants": "dn800200/0", "Bonanza_-_Day_Of_Reckoning": "dn600302/0", "BattleOfMidway": "dn801205/0", "MemphisBelle": "dn800300/0", "gov.archives.arc.37448": "dn800303/0", "ToTheShoresOfIwoJima": "dn601204/0", "gov.archives.arc.13113": "dn801202/0", "FURY.IN.THE.PACIFIC": "dn800302/0", "battle_of_san_pietro": "dn800201/0", "Designfo1956": "dn801209/0", "American1958": "dn600308/0", "TouchofM1961": "dn800200/0", "FreedomH1956": "dn600300/0", "StopDriv1959": "dn600303/0", "last_date": "dn800302/0", "HomeEcon1951": "dn801201/0", "DinnerPa1945": "dn601201/0", "FamilyLi1949": "dn600302/0", "YourFami1948": "dn801202/0", "OurChang1957": "dn801203/0", "pdburnsallen": "dn800308/0", "Dreams_Joan": "dn800300/0", "Corliss_The_Cheerleader": "dn601202/0", "My_Little_Margie--Friend_for_Roberta": "dn800300/0", "PrivateSecretary-LittleCaesarofBleekerStreet1956": "dn601201/0", "You_Bet_Your_Life_Groucho": "dn801207/0", "You_Bet_Your_Life_Clock": "dn601204/0", "BeatTheClock13October1951": "dn601201/0", "TruthConsequences1955": "dn800207/0", "Queen_For_A_Day": "ia801509/27", "PeopleAreFunny1958": "dn801205/0", "strikeItRich-26August1955": "dn800202/0", "Dragnet1951": "dn600300/0", "DragnetTheBigHitRunKiller": "dn801208/0", "RacketSquadTheSystem": "dn801208/0", "RacketSquadTheSoftTouch": "dn801209/0", "SherlockHolmes-TheCaseoftheShyBallerina": "dn800206/0", "Mr.AndMrs.NorthFormulaForTrouble": "dn800304/0", "DangerousAssignment-TheBhandaraStory": "dn800309/0", "The_Roy_Rogers_Show_-_Ranch_War": "dn600302/0", "AnnieOakleySanta": "dn600204/0", "the-range-rider": "dn800204/0", "BuffaloBillJr-Firstposse1955": "dn601200/0", "SergeantPrestonOfTheYukon-TheBlackAce": "dn801201/0", "SkyKing-BulletBait": "dn800208/0", "adventuresofchampion": "dn800304/0", "HowdyDoody10July1950": "dn800207/0", "1954circus": "ia800808/20", "Super-Circus_1956": "dn800205/0", "SergeantPrestonOfTheYukon-BlindJustice": "dn800302/0", "OurHospitality_29": "dn800306/0", "ABucketofBlood": "dn800201/0", "BeastFromHauntedCave": "dn601202/0", "Fear_in_the_Night": "dn801207/0", "Hitch_Hiker": "dn600307/0", "He_Walked_By_Night.avi": "dn600309/0", "SagebrushTrail": "dn801202/0", "ParadiseCanyon": "dn800305/0", "UnderWesternStars": "dn801202/0", "jack_and_the_beanstalk_ipod": "dn800301/0", "Sabotage_1936": "dn601208/0", "sportsbeamswrestlingthrills": "dn600202/0", "TheScreamingSkull1958": "dn801208/0", "1941-paper-bullets-balas-de-papel-phil-rosen-ve": "dn721608.ca.archive.org/0", "RocknRollRevue": "dn801201/0", "disorder_in_the_court": "dn600203/0", "malice_in_the_palace": "dn801205/0", "OneWeek512kb": "dn601201/0", "the_phantom_creeps_ep1": "dn800304/0", "the_phantom_creeps_ep5": "dn600308/0", "sing_a_song_of_six_pants": "dn600303/0", "brideless_groom": "dn800300/0", "TheRoyRogersShow-OutlawsGirl": "dn800302/0"};
 CHANNELS.forEach(function(ch){
   ch.shows = ch.shows.map(function(s){
     var path=s[3].split("/").map(encodeURIComponent).join("/");
@@ -969,6 +973,7 @@ function pictureRecentlyMoving(ms){
 }
 function markPictureMoving(){
   lastPictureAdvanceAt=Date.now();
+  clearTuningCap(); /* picture moving: cap done, a later stall may show TUNING again (capped) */
   hideTuning(); hidePoster();
   clearTimeout(tuningTimer);
   if(typeof waitTimer!=="undefined")clearTimeout(waitTimer);
@@ -1009,12 +1014,19 @@ if(video.requestVideoFrameCallback){
   };
   video.requestVideoFrameCallback(frameStep);
 }
-function setTuning(){
-  /* Never over a moving picture. A genuinely frozen/stalled stream
-     has no recent advance, so its TUNING still shows. */
-  if(pictureRecentlyMoving(2500)){ hideTuning(); hidePoster(); return; }
-  tuningEl.textContent="TUNING…"; tuningEl.classList.add("show");
-}
+/* TUNING-CAP-BEGIN — hard maximum TUNING display time.
+   Bulletproof simple, by design: one independent timer per flip,
+   armed when the flip starts, that hides TUNING after 12 seconds
+   no matter what events do or don't fire. Nothing can extend it:
+   silent swaps and recovery re-tunes keep the original deadline,
+   and once it expires TUNING is suppressed (poster slate only,
+   recovery continues behind it) until the picture moves or the
+   viewer flips again. A stall after the picture was moving arms
+   a fresh cap the same way. No event-dependent stuck state is
+   possible: even if every playing/frame/clock proof is missed,
+   this timer still fires. */
+var TUNING_MAX_MS=12000;
+var tuningCapTimer=null, tuningCapDeadline=0, tuningSuppressed=false;
 function hideTuning(){ tuningEl.classList.remove("show"); }
 function showPoster(show){
   if(!posterFx||!show)return;
@@ -1022,6 +1034,38 @@ function showPoster(show){
   posterFx.classList.add("show");
 }
 function hidePoster(){ if(posterFx)posterFx.classList.remove("show"); }
+function expireTuningCap(){
+  tuningCapTimer=null; tuningCapDeadline=0; tuningSuppressed=true;
+  hideTuning();
+  /* If a real frame is already on screen, the poster slate comes
+     down too — it must never sit over a picture either. If the
+     picture truly isn't ready, the slate stays, TUNING-free,
+     while silent recovery keeps working behind it. */
+  var frameReady=state&&!state.paused&&(
+    (state.show&&state.show.yt&&ytPlayerState===1)
+    ||(!(state.show&&state.show.yt)&&video&&video.readyState>=2));
+  if(frameReady)hidePoster();
+}
+function armTuningCap(){
+  clearTimeout(tuningCapTimer);
+  tuningSuppressed=false;
+  tuningCapDeadline=Date.now()+TUNING_MAX_MS;
+  tuningCapTimer=setTimeout(expireTuningCap,TUNING_MAX_MS);
+}
+function clearTuningCap(){
+  clearTimeout(tuningCapTimer);
+  tuningCapTimer=null; tuningCapDeadline=0; tuningSuppressed=false;
+}
+function setTuning(){
+  /* Never over a moving picture. A genuinely frozen/stalled stream
+     has no recent advance, so its TUNING still shows — capped. */
+  if(pictureRecentlyMoving(2500)){ hideTuning(); hidePoster(); return; }
+  if(tuningSuppressed){ hideTuning(); return; } /* cap expired: slate only */
+  if(tuningCapDeadline&&Date.now()>=tuningCapDeadline){ expireTuningCap(); return; }
+  if(!tuningCapTimer)armTuningCap(); /* mid-show stall: fresh 12s cap */
+  tuningEl.textContent="TUNING…"; tuningEl.classList.add("show");
+}
+/* TUNING-CAP-END */
 if(posterFx)posterFx.addEventListener("error",hidePoster);
 /* How long the scheduled show gets before a silent swap: a few
    seconds for a short, longer for a feature whose index is
@@ -1062,12 +1106,13 @@ function liveOffset(){
    TUNING, then tune the channel fresh after a short pause. */
 function silentRetry(){
   if(pictureRecentlyMoving(3000)){ markPictureMoving(); return; }
+  showPoster(state.show); /* slate stays up; TUNING only if its cap hasn't expired */
   setTuning();
   var chIdx=state.chIdx;
   setTimeout(function(){
     if(state.chIdx!==chIdx||state.paused)return;
     if(pictureRecentlyMoving(3000)){ markPictureMoving(); return; }
-    if(!document.hidden)tune(chIdx,{quiet:true});
+    if(!document.hidden)tune(chIdx,{quiet:true,recovery:true});
     else silentRetry();
   },3000);
 }
@@ -1140,6 +1185,9 @@ function startWatchdog(token){
       return;
     }
     var nowMs=Date.now(), ct=video.currentTime||0;
+    /* Belt and braces: if the cap timer was throttled (hidden tab),
+       the watchdog enforces the same 12s deadline. */
+    if(tuningCapDeadline&&nowMs>=tuningCapDeadline)expireTuningCap();
     /* Cumulative movement (see notePictureTime): a creeping clock
        counts, overlays come down, and the freeze timer follows the
        last real advance from any proof, not just this watchdog. */
@@ -1195,6 +1243,7 @@ function startYtWatchdog(token){
       return;
     }
     var nowMs=Date.now();
+    if(tuningCapDeadline&&nowMs>=tuningCapDeadline)expireTuningCap();
     /* Same cumulative rule as the archive watchdog: small clock
        increments add up against a held baseline instead of the
        baseline resetting every tick. */
@@ -1237,6 +1286,12 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
   state.show=show; state.progStart=progStart; state.progEnd=progEnd;
   state.backup=!!opts.backup; attempt.backup=state.backup;
   state.paused=false; /* flipping channels always lands LIVE */
+  /* Hard TUNING cap: a fresh flip arms the 12s timer. A silent
+     swap / recovery re-tune (keepAttempts / recovery) never
+     re-arms or extends it — the original deadline stands, and
+     once it has expired TUNING stays down behind the slate. */
+  if(!opts.keepAttempts&&!opts.recovery)armTuningCap();
+  else if(tuningSuppressed)hideTuning();
   resetPictureTracking(); /* movement proof starts fresh for this show */
   /* Background warm-up fetches stop the moment you flip, so the flip
      gets the phone's full bandwidth — warming competing with the
@@ -1345,7 +1400,7 @@ function tune(idx, opts){
   var now=Date.now()/1000, prog=programAt(ch, now);
   if(!opts.quiet){ staticBurst(); showBug("CH "+ch.num+" · "+ch.call);
     if(window.innerWidth<=980)document.getElementById("screenSlot").scrollIntoView({behavior:"smooth",block:"start"}); }
-  loadShow(prog.show, prog.offset, prog.start, prog.end);
+  loadShow(prog.show, prog.offset, prog.start, prog.end, opts.recovery?{recovery:true}:undefined);
 }
 /* When does this show air? Returns its current slot if it's on now,
    otherwise its next start. A show that isn't on yet is locked:
@@ -1583,6 +1638,7 @@ function pausePlayback(){
   if(state.paused||!state.show)return;
   state.paused=true;
   clearTimeout(tuningTimer); clearInterval(watchdogTimer); clearInterval(ytWatchdogTimer); clearInterval(ytSoundTimer);
+  clearTuningCap();
   hideTuning();
   if(state.show.yt) ytCommand("pauseVideo");
   else video.pause();
@@ -1607,6 +1663,7 @@ function playToLive(){
   var token=++tuneToken;
   if(attempt){ attempt.succeeded=false; attempt.nudged=false; attempt.stallStage=0; attempt.errorHandled=false; attempt.startedAt=Date.now(); }
   resetPictureTracking();
+  armTuningCap(); /* back-to-LIVE is a fresh flip: TUNING capped at 12s */
   clearTimeout(tuningTimer);
   tuningTimer=setTimeout(function(){
     if(token===tuneToken&&!state.paused&&!(attempt&&attempt.succeeded))setTuning();
