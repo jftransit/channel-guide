@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Channel Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@500;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070b1d; --panel:#0b1230; --guide:#0a1e63; --guide2:#0d2780; --guide3:#12339b;
+    --ink:#f4f6ff; --dim:#a9b6e8; --faint:#7283c4; --yellow:#ffd21f; --red:#ff3b30;
+    --line:rgba(150,170,255,.28); --cell:rgba(255,255,255,.06);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:radial-gradient(1100px 500px at 20% -10%,#16266e 0%,var(--bg) 55%);color:var(--ink);
+    font-family:"Libre Franklin",system-ui,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:2.25rem}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  a{color:var(--yellow)}
+  .wrap{max-width:1440px;margin:0 auto;padding:14px 16px 90px}
+
+  /* masthead */
+  .mast{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:4px 2px 14px}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo .box{background:var(--yellow);color:#10153a;font-weight:900;font-size:22px;letter-spacing:.02em;
+    padding:5px 10px;border-radius:8px;transform:skewX(-6deg)}
+  .logo .word{font-weight:900;font-size:22px;letter-spacing:.06em}
+  .logo .word span{color:var(--yellow)}
+  .mast .tag{color:var(--dim);font-size:13.5px;font-weight:600}
+  .clock{margin-left:auto;text-align:right;font-family:"IBM Plex Mono",monospace}
+  .clock .t{font-size:24px;font-weight:700;line-height:1}
+  .clock .d{font-size:12px;color:var(--dim);margin-top:3px;text-transform:uppercase;letter-spacing:.08em}
+  .live-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:6px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  @media (prefers-reduced-motion:reduce){.live-dot{animation:none}html{scroll-behavior:auto}}
+
+  .layout{display:grid;grid-template-columns:minmax(360px,5fr) 7fr;gap:16px;align-items:start}
+
+  /* player */
+  .tv-col{position:sticky;top:12px}
+  .screen{position:relative;background:#000;border-radius:var(--radius);overflow:hidden;
+    box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(150,170,255,.25)}
+  .screen video{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}
+  .screen canvas.static{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+  .bug{position:absolute;top:12px;right:14px;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:15px;
+    background:rgba(0,0,0,.55);padding:4px 9px;border-radius:7px;opacity:0;transition:opacity .4s;pointer-events:none}
+  .bug.show{opacity:1}
+  .tuning{position:absolute;inset:0;display:none;place-items:center;background:rgba(2,4,16,.45);
+    font-family:"IBM Plex Mono",monospace;letter-spacing:.25em;font-size:14px;font-weight:700}
+  .tuning.show{display:grid}
+  .sound-cta{position:absolute;left:12px;bottom:12px;background:var(--yellow);color:#14173d;font-weight:800;
+    padding:10px 16px;border-radius:999px;font-size:14.5px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  .sound-cta[hidden]{display:none}
+  .err{position:absolute;inset:auto 12px 12px 12px;background:rgba(20,8,8,.92);border:1px solid #ff7a70;
+    border-radius:10px;padding:12px 14px;font-size:14px;display:none}
+  .err.show{display:block}
+  .err button{background:var(--yellow);color:#14173d;font-weight:800;border-radius:8px;padding:6px 12px;margin-top:8px;margin-right:8px}
+
+  .nowbar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:12px}
+  .nowbar .chanline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .ch-badge{font-family:"IBM Plex Mono",monospace;font-weight:700;background:var(--guide3);border:1px solid var(--line);
+    padding:3px 9px;border-radius:7px;font-size:13.5px}
+  .mode{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--yellow)}
+  .mode.vod{color:#7ee2a8}
+  .nowbar h1{font-size:25px;line-height:1.15;margin:9px 0 4px;font-weight:900}
+  .meta{color:var(--dim);font-size:13.5px;font-weight:600}
+  .desc{color:#d6ddff;font-size:14.5px;line-height:1.5;margin:8px 0 0}
+  .progress{height:8px;background:rgba(255,255,255,.14);border-radius:99px;margin:14px 0 6px;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--yellow);border-radius:99px;width:0%}
+  .times{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--dim)}
+  .upnext{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:13.5px;color:var(--dim);line-height:1.7}
+  .upnext b{color:var(--ink)}
+
+  /* remote */
+  .remote{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .rbtn{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 14px;font-weight:800;font-size:14px;
+    display:inline-flex;align-items:center;gap:7px}
+  .rbtn:hover{background:var(--guide2)}
+  .rbtn.primary{background:var(--yellow);color:#14173d;border-color:var(--yellow)}
+  .rbtn[hidden]{display:none}
+  input[type=range]{flex:1;min-width:120px;accent-color:var(--yellow);height:36px}
+  input[type=range][hidden]{display:none}
+
+  /* guide */
+  .guide-shell{background:linear-gradient(180deg,var(--guide2),var(--guide));border:1px solid var(--line);
+    border-radius:var(--radius);overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+  .guide-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .guide-head h2{margin:0;font-size:17px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
+  .guide-head .hint{color:var(--dim);font-size:12.5px;font-weight:600}
+  .guide-head .spacer{flex:1}
+  .winbtn{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:700;border:1px solid var(--line);
+    border-radius:8px;padding:6px 10px;color:var(--dim)}
+  .winbtn.on{background:var(--yellow);color:#14173d;border-color:var(--yellow)}
+  .ruler{position:relative;height:34px;border-bottom:1px solid var(--line);margin-left:158px}
+  .ruler span{position:absolute;top:8px;transform:translateX(6px);font-family:"IBM Plex Mono",monospace;
+    font-size:12px;font-weight:700;color:#cdd8ff;white-space:nowrap}
+  .ruler i{position:absolute;top:22px;width:1px;height:12px;background:var(--line)}
+  .rows{position:relative}
+  .row{display:flex;min-height:66px;border-bottom:1px solid rgba(150,170,255,.18)}
+  .row:last-child{border-bottom:0}
+  .row.tuned{background:rgba(255,210,31,.09)}
+  .chcell{width:158px;flex:0 0 158px;text-align:left;padding:9px 12px;border-right:1px solid var(--line);
+    display:flex;flex-direction:column;justify-content:center;gap:1px}
+  .chcell:hover{background:rgba(255,255,255,.08)}
+  .chcell .num{font-family:"IBM Plex Mono",monospace;font-size:19px;font-weight:700;line-height:1}
+  .chcell .num em{font-style:normal;color:var(--yellow)}
+  .chcell .nm{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#dbe3ff;line-height:1.25}
+  .track{position:relative;flex:1;min-width:0}
+  .prog{position:absolute;top:5px;bottom:5px;min-width:0;border:1px solid rgba(170,190,255,.45);border-radius:9px;
+    background:var(--cell);text-align:left;padding:6px 7px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:1px}
+  .prog:hover{background:rgba(255,255,255,.16)}
+  .prog .pt{font-weight:800;font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prog .pm{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--dim);white-space:nowrap}
+  .prog.edge{min-width:64px;z-index:2;background:#122c85}
+  .prog.edge.onair{background:linear-gradient(rgba(255,210,31,.22),rgba(255,210,31,.22)),#122c85}
+  .prog.onair{background:rgba(255,210,31,.18);border-color:var(--yellow)}
+  .prog.onair .pt{color:var(--yellow)}
+  .prog.tuned-prog{box-shadow:inset 0 0 0 2px var(--yellow)}
+
+  /* browse */
+  .browse{margin-top:26px}
+  .browse-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .browse h2{font-size:20px;font-weight:900;margin:0;letter-spacing:.03em}
+  .browse .sub{color:var(--dim);font-size:13.5px;font-weight:600}
+  .search{margin-left:auto;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+    border-radius:11px;padding:11px 14px;font:inherit;font-size:14.5px;min-width:min(320px,100%)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;text-align:left;
+    display:flex;flex-direction:column;gap:5px;min-height:104px}
+  .card:hover{border-color:var(--yellow)}
+  .card .ct{font-weight:800;font-size:15.5px;line-height:1.25}
+  .card .cm{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--dim)}
+  .card .cd{font-size:13px;color:#c3cdf5;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card .play{margin-top:auto;font-size:12.5px;font-weight:800;color:var(--yellow);letter-spacing:.04em}
+  .empty{color:var(--dim);padding:22px 4px;font-weight:600}
+  footer{margin-top:30px;color:var(--faint);font-size:13px;line-height:1.6;border-top:1px solid var(--line);padding-top:16px}
+
+  /* info sheet */
+  .sheet-back{position:fixed;inset:0;background:rgba(3,5,20,.7);display:none;place-items:end center;z-index:50;padding:14px;
+    padding-bottom:max(14px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .sheet-back.show{display:grid}
+  .sheet{background:#0d1638;border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;padding:20px}
+  .sheet h3{margin:6px 0 4px;font-size:23px;font-weight:900;line-height:1.15}
+  .sheet .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+  .sheet .close{float:right;font-size:20px;line-height:1;padding:8px 10px;color:var(--dim)}
+
+  /* mobile remote bar */
+  .mobile-remote{display:none}
+  @media (max-width:980px){
+    .layout{grid-template-columns:1fr}
+    .tv-col{position:static}
+    .nowbar{padding:11px 13px}
+    .nowbar h1{font-size:20px}
+    .desc{display:none}
+    .upnext{display:none}
+    .remote{display:flex}
+    .ruler{margin-left:104px}
+    .chcell{width:104px;flex-basis:104px;padding:8px 9px}
+    .chcell .num{font-size:16px}
+    .chcell .nm{font-size:10.5px}
+    .prog .pt{font-size:12.5px}
+    .clock .t{font-size:19px}
+    .mast .tag{display:none}
+    .mobile-remote{display:none}
+    .mobile-remote button{flex:1;background:var(--guide2);border:1px solid var(--line);border-radius:11px;
+      font-weight:800;font-size:14px;padding:11px 4px}
+    .mobile-remote button.primary{background:var(--yellow);color:#14173d;border-color:var(--yellow)}
+    .search{margin-left:0;width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <div class="logo"><span class="box">TV</span><span class="word">CHANNEL <span>GUIDE</span></span></div>
+    <div class="tag">Eleven channels of classic film &amp; TV. It&rsquo;s always on.</div>
+    <div class="clock"><div class="t"><span class="live-dot" aria-hidden="true"></span><span id="clock">--:--</span></div><div class="d" id="dateline"></div></div>
+  </header>
+
+  <div class="layout">
+    <section class="tv-col" aria-label="TV player">
+      <div class="screen" id="screen">
+        <video id="video" playsinline muted preload="auto"></video>
+        <canvas class="static" id="staticFx" width="320" height="180" aria-hidden="true"></canvas>
+        <div class="bug" id="bug">CH 2</div>
+        <div class="tuning" id="tuning">TUNING&hellip;</div>
+        <button class="sound-cta" id="soundCta" type="button">🔊 Tap for sound</button>
+        <div class="err" id="errBox" role="alert">
+          <div id="errText">That channel didn&rsquo;t come in. Give it another try, or flip to the next channel.</div>
+          <button type="button" id="errRetry">Try again</button>
+          <button type="button" id="errNext">Next channel</button>
+        </div>
+      </div>
+
+      <div class="nowbar">
+        <div class="chanline">
+          <span class="ch-badge" id="chBadge">CH 2 · TOON</span>
+          <span class="mode" id="modeBadge">● LIVE — JOINED IN PROGRESS</span>
+        </div>
+        <h1 id="nowTitle">Loading&hellip;</h1>
+        <div class="meta" id="nowMeta"></div>
+        <p class="desc" id="nowDesc"></p>
+        <div class="progress" aria-hidden="true"><i id="progFill"></i></div>
+        <div class="times"><span id="tStart"></span><span id="tLeft"></span><span id="tEnd"></span></div>
+        <div class="upnext" id="upNext"></div>
+      </div>
+
+      <div class="remote" aria-label="Remote control">
+        <button class="rbtn" id="chDown" type="button">CH −</button>
+        <button class="rbtn" id="chUp" type="button">CH +</button>
+        <button class="rbtn" id="lastBtn" type="button">↩ Last</button>
+        <button class="rbtn primary" id="playBtn" type="button">⏸ Pause</button>
+        <button class="rbtn" id="muteBtn" type="button">🔊 Sound on</button>
+        <button class="rbtn" id="liveBtn" type="button" hidden>● Jump to live</button>
+        <input type="range" id="seek" min="0" max="1000" value="0" hidden aria-label="Seek">
+        <button class="rbtn" id="fsBtn" type="button">⛶ Full screen</button>
+      </div>
+    </section>
+
+    <section class="guide-shell" id="guide" aria-label="Channel guide">
+      <div class="guide-head">
+        <h2>Channel Guide</h2>
+        <span class="hint">Tap a channel to flip to it · tap a show for details</span>
+        <span class="spacer"></span>
+        <button class="winbtn" data-zoom="60" type="button">1H</button>
+        <button class="winbtn" data-zoom="120" type="button">2H</button>
+        <button class="winbtn" data-zoom="180" type="button">3H</button>
+        <button class="winbtn on" id="winNow" type="button">Now</button>
+        <button class="winbtn" id="winNext" type="button" aria-label="Later listings">Later ▶</button>
+      </div>
+      <div class="ruler" id="ruler" aria-hidden="true"></div>
+      <div class="rows" id="rows"></div>
+    </section>
+  </div>
+
+  <section class="browse" aria-label="All shows">
+    <div class="browse-head">
+      <div>
+        <h2>Every show in the lineup</h2>
+        <div class="sub" id="browseSub"></div>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Search titles… e.g. tennis, wrestling, robot, Popeye" aria-label="Search shows">
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="empty" id="emptyMsg" hidden>Nothing on any channel matches that. Try “Popeye”, “Wayne” or “subway”.</div>
+  </section>
+
+  <footer>
+    Classic movies, cartoons, newsreels and classroom films — including vintage tennis on CH 10,
+    old-school wrestling on CH 11, and robots-and-haunted-houses horror for the night shift on CH 12.
+    Channels run on a daily loop anchored to your local clock,
+    so you join every show in progress, just like real TV. Prefer to start from the beginning?
+    Tap any show in the guide or the list above and choose “Watch from start”.
+  </footer>
+</div>
+
+<div class="sheet-back" id="sheetBack" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <button class="close" id="sheetClose" type="button" aria-label="Close">✕</button>
+    <span class="ch-badge" id="sheetBadge"></span>
+    <h3 id="sheetTitle"></h3>
+    <div class="meta" id="sheetMeta"></div>
+    <p class="desc" id="sheetDesc" style="display:block"></p>
+    <div class="actions">
+      <button class="rbtn primary" id="sheetWatch" type="button">▶ Watch from start</button>
+      <button class="rbtn" id="sheetTune" type="button">Flip to channel</button>
+    </div>
+  </div>
+</div>
+
+<nav class="mobile-remote" aria-label="Remote control">
+  <button type="button" id="mChDown">CH −</button>
+  <button type="button" id="mChUp">CH +</button>
+  <button type="button" id="mPlay" class="primary">⏸ Pause</button>
+  <button type="button" id="mMute">🔊 Sound</button>
+  <button type="button" id="mGuide">Guide</button>
+</nav>
+
+<script>
+"use strict";
+/* Catalog: every title verified playable (identifier + MP4 + runtime in seconds). */
+var CHANNELS = [
+ {num:2, call:"TOON", name:"Retro Toons", shows:[
+  ["Popeye for President",1956,"Popeye_forPresident","Popeye_forPresident_512kb.mp4",370,"Popeye and Bluto run for president, and Olive Oyl holds the deciding vote."],
+  ["Betty Boop: Snow White",1933,"bb_snow_white","bb_snow_white_512kb.mp4",424,"The Fleischer classic with Cab Calloway singing “St. James Infirmary” — Koko the Clown steals the show."],
+  ["Superman: The Mechanical Monsters",1941,"superman_the_mechanical_monsters","superman_the_mechanical_monsters_512kb.mp4",615,"A mad scientist's robot army robs banks and museums. Fleischer Studios at its peak."],
+  ["Gulliver's Travels",1939,"gullivers_travels1939","gullivers_travels1939_512kb.mp4",4360,"Fleischer's Technicolor feature: Gulliver washes ashore in Lilliput and gets tied up in a tiny war."],
+  ["Betty Boop: Minnie the Moocher",1932,"bb_minnie_the_moocher","bb_minnie_the_moocher_512kb.mp4",466,"Betty runs away from home and meets Cab Calloway's ghost walrus in a haunted cave."],
+  ["Shuteye Popeye",1952,"popeye_shuteye_popeye","popeye_shuteye_popeye_512kb.mp4",382,"Popeye's snoring keeps a mouse awake, and the mouse declares war."],
+  ["Superman (1941)",1941,"superman_1941","superman_1941_512kb.mp4",621,"The first Fleischer Superman cartoon — a death ray threatens Metropolis."],
+  ["Patriotic Popeye",1957,"popeye_patriotic_popeye","popeye_patriotic_popeye_512kb.mp4",363,"Popeye's nephews get their hands on July 4th fireworks. What could go wrong?"]
+ ]},
+ {num:3, call:"CINEMA", name:"Classic Cinema", shows:[
+  ["Metropolis",1927,"Metropolis1927EnglishVersion","Metropolis_1927_English_Version.mp4",7118,"Fritz Lang's silent sci-fi landmark: a glittering city above, workers below, and a robot double."],
+  ["His Girl Friday",1940,"his_girl_friday","his_girl_friday_512kb.mp4",5505,"Cary Grant and Rosalind Russell talk at 240 words a minute in Howard Hawks' screwball masterpiece."],
+  ["Nosferatu",1922,"Nosferatu_most_complete_version_93_mins.","Nosferatu_1922_Symphony_of_Horror_512kb.mp4",5602,"Murnau's unauthorized Dracula — Max Schreck's Count Orlok still casts the longest shadow in horror."],
+  ["The General",1926,"The_General_Buster_Keaton","The_General_512kb.mp4",4724,"Buster Keaton chases his stolen locomotive through Civil War Georgia. Arguably the greatest silent comedy ever made."],
+  ["Sherlock Jr.",1924,"sherlockjr1924_201909","Sherlock Jr. - Buster Keaton (1924) HD [720p].mp4",2674,"A projectionist dreams himself into the movie he's showing. Keaton's most inventive 45 minutes."],
+  ["The Middleton Family at the World's Fair",1939,"middleton_family_worlds_fair_1939","middleton_family_at_the_worlds_fair_1939_512kb.mp4",3284,"A Technicolor trip to the 1939 New York World's Fair, sponsored by Westinghouse — dishwashers and all."]
+ ]},
+ {num:4, call:"HORROR", name:"Creature Feature", shows:[
+  ["Night of the Living Dead",1968,"night_of_the_living_dead_dvd","Night.mp4",5732,"Romero's grainy, terrifying original. “They're coming to get you, Barbara.”"],
+  ["Plan 9 from Outer Space",1959,"plan-9-from-outer-space","plan-9-from-outer-space.mp4",4700,"Ed Wood's beloved disaster: aliens, zombies, Bela Lugosi footage and cardboard tombstones."],
+  ["House on Haunted Hill",1959,"house_on_haunted_hill_ipod","house_on_haunted_hill_512kb.mp4",4483,"Vincent Price offers five strangers $10,000 each to survive one night in a haunted house."],
+  ["Carnival of Souls",1962,"CarnivalofSouls","CarnivalOfSouls_512kb.mp4",4980,"A church organist survives a car crash and drifts into a dreamlike, ghoul-haunted Utah."],
+  ["The Brain That Wouldn't Die",1962,"TheBrainThatWouldntDie_165","TheBrainThatWouldNotDie1962.mp4",4977,"A surgeon keeps his fiancée's head alive in a tray while shopping for her a new body."],
+  ["Attack of the Giant Leeches",1959,"cco_attackofthegiantleeches","ccoPublicDomainAttack_of_the_Giant_Leeches_512kb.mp4",3739,"Something in the Florida swamp is draining the locals. Roger Corman produced; you can tell."],
+  ["The Terror",1963,"TheTerror","TheTerror_512kb.mp4",4743,"Boris Karloff, a young Jack Nicholson, and a castle full of secrets — shot in four days by Roger Corman."]
+ ]},
+ {num:5, call:"NOIR", name:"Noir Alley", shows:[
+  ["Detour",1945,"Detour","Detour_512kb.mp4",4058,"A hitchhiking pianist takes one wrong ride and his life unravels. Poverty-row noir perfection."],
+  ["D.O.A.",1950,"doa_1949","doa_1949_512kb.mp4",4990,"Frank Bigelow has been poisoned and has 24 hours to find his own murderer."],
+  ["Scarlet Street",1945,"ScarletStreet","Scarlet_Street_512kb.mp4",6086,"Fritz Lang: Edward G. Robinson, Joan Bennett, and a con that ends in madness."],
+  ["The Stranger",1946,"TheStranger_0","The_Stranger_512kb.mp4",5473,"Orson Welles directs and stars as a Nazi hiding in small-town Connecticut; Edward G. Robinson hunts him."],
+  ["Kansas City Confidential",1952,"kansascityconfidencial","kansascityconfidencial_512kb.mp4",5941,"Framed for an armored-car heist, an ex-con infiltrates the gang to clear his name."],
+  ["Suddenly",1954,"suddenly","suddenly_512kb.mp4",4533,"Frank Sinatra, cast against type, holds a family hostage while waiting to assassinate the President."]
+ ]},
+ {num:6, call:"WEST", name:"Western Roundup", shows:[
+  ["Angel and the Badman",1947,"angel_and_the_badman","angel_and_the_badman_512kb.mp4",5971,"Wounded gunslinger John Wayne is nursed back to health by a Quaker family — and falls for Gail Russell."],
+  ["McLintock!",1963,"mclintok_widescreen","McLintock_512kb.mp4",7607,"John Wayne and Maureen O'Hara brawl, banter and mud-wrestle in this big Technicolor comedy-western."],
+  ["Santa Fe Trail",1940,"Santa_Fe_Trail_movie","Santa_Fe_Trail_512kb.mp4",6578,"Errol Flynn as J.E.B. Stuart and Ronald Reagan as George Custer, chasing abolitionist John Brown."],
+  ["The Big Trail",1930,"the-big-trail_1930","the-big-trail_1930.ia.mp4",7004,"A 23-year-old John Wayne leads a wagon train west in one of the first widescreen epics."],
+  ["Utah",1945,"Utah_","Utah_512kb.mp4",3183,"Roy Rogers, Dale Evans and the Sons of the Pioneers save the ranch — with songs."],
+  ["Abilene Town",1946,"AbileneTown","AbileneTown_512kb.mp4",5361,"Randolph Scott keeps the peace in a Kansas cattle town caught between ranchers and homesteaders."]
+ ]},
+ {num:7, call:"COMEDY", name:"Comedy Vault", shows:[
+  ["Steamboat Bill, Jr.",1928,"steamboat_bill_ipod","steamboat_bill_512kb.mp4",4148,"Buster Keaton vs. a cyclone — including the famous falling-house-facade stunt."],
+  ["The Gold Rush",1925,"the-gold-rush-film-1925","The-Gold-Rush-1925.mp4",5195,"Chaplin's Little Tramp eats a shoe, dances with dinner rolls, and strikes it rich in the Klondike."],
+  ["The Flying Deuces",1939,"TheFlyingDeuces","The_Flying_Deuces_512kb.mp4",4078,"Laurel and Hardy join the French Foreign Legion. It goes about as well as you'd expect."],
+  ["The Freshman",1925,"silent-the-freshman","The Freshman.mp4",4616,"Harold Lloyd goes to college desperate to be popular — and ends up in the big game."],
+  ["Beat the Devil",1953,"beat-the-devil-1953_202406","Beat The Devil 1953.ia.mp4",5360,"Bogart, John Huston and Truman Capote's script: a shaggy, witty caper in Italy."],
+  ["Africa Screams",1949,"AfricaScreams","Africa_Screams_512kb.mp4",4735,"Abbott and Costello on safari, with Shemp Howard and Joe Besser along for the ride."],
+  ["The Little Shop of Horrors",1960,"The_Little_Shop_of_Horrors.mpeg","The_Little_Shop_of_Horrors_512kb.mp4",4351,"Roger Corman's two-day wonder: a man-eating plant, and a very young Jack Nicholson as a masochistic dental patient."]
+ ]},
+ {num:8, call:"AMERICA", name:"Prelinger Americana", shows:[
+  ["Duck and Cover",1951,"DuckandC1951","DuckandC1951_512kb.mp4",555,"Bert the Turtle teaches schoolkids what to do in an atomic attack. The Cold War in nine minutes."],
+  ["Design for Dreaming",1956,"Designfo1956","Designfo1956_512kb.mp4",557,"GM's 1956 Motorama: dream cars, a singing Frigidaire kitchen, and pure Populuxe."],
+  ["What to Do on a Date",1950,"WhattoDo1950","WhattoDo1950_512kb.mp4",646,"A high-school senior learns dating etiquette without spending too much money."],
+  ["Lunchroom Manners",1959,"lunchroom_manners","lunchroom_manners_512kb.mp4",572,"Mr. Bungle, a rude puppet, demonstrates how not to behave in the school cafeteria."],
+  ["Are You Popular?",1947,"AreYouPo1947","AreYouPo1947_512kb.mp4",593,"Postwar social-guidance gold: dating rules, phone manners, and the road to popularity."],
+  ["Good Eating Habits",1951,"GoodEati1951","GoodEati1951_512kb.mp4",586,"Gluttony, “hidden hunger,” and a very serious lecture about lunch."],
+  ["Habit Patterns",1954,"HabitPat1954","HabitPat1954_512kb.mp4",859,"Barbara's bad habits — sloppy room, late homework — narrated with maximum disapproval."]
+ ]},
+ {num:9, call:"TRAINS", name:"Trains & Travel", shows:[
+  ["The Big Train",1950,"BigTrain1950","BigTrain1950_512kb.mp4",778,"The New York Central Railroad shows off its operations, steam and diesel side by side."],
+  ["The Passenger Train",1940,"passenger_train","passenger_train_512kb.mp4",674,"A streamlined journey from big city to country, and everyone who makes it run."],
+  ["Troop Train",1943,"TroopTra1943","TroopTra1943_512kb.mp4",652,"WWII: assembling, guarding and feeding a train full of soldiers crossing America."],
+  ["This Is My Railroad",1940,"ThisIsMy1940","ThisIsMy1940_512kb.mp4",1077,"Southern Pacific territory from snow sheds in the Sierra Nevada to the desert."],
+  ["Arteries of New York City",1941,"Arteries1941","Arteries1941_512kb.mp4",568,"1941 planners map the highways, bridges and tunnels feeding New York City."],
+  ["Manhatta",1921,"Manhatta_1921","Manhatta_1921_512kb.mp4",581,"Charles Sheeler and Paul Strand's poetic portrait of New York, with Walt Whitman title cards."],
+  ["New York Subway (1905)",1905,"silent-new-york-subway","New York Subway.mp4",306,"A ride on the brand-new IRT subway, 14th Street to 42nd, filmed in 1905."]
+ ]},
+ {num:10, call:"TENNIS", name:"Center Court Tennis", shows:[
+  ["Arthur Claims the Gold",1975,"gov.archives.arc.649611","gov.archives.arc.649611.mp4",1597,"A U.S. government film of Arthur Ashe winning the World Championship of Tennis finals, with Rod Laver and John Alexander in the draw."],
+  ["Althea Gibson: Tennis Champion",1957,"306-3105","306-3105.mp4",659,"Althea Gibson's 1957 Wimbledon and Forest Hills titles, plus her early training on New York's public courts. A U.S. Information Agency film."],
+  ["Fundamentals of Tennis",1962,"4099_The_Fundamentals_of_Tennis","4099_The_Fundamentals_of_Tennis.mp4",1322,"Don Budge demonstrates the backhand, forehand, service stroke and proper footwork."],
+  ["Beginning Tennis",1960,"4098_Beginning_Tennis","4098_Beginning_Tennis.mp4",832,"Serving, drives, volleys and the smash, broken down by a patient instructor for beginners and advanced students alike."],
+  ["Bill Tilden: Tennis for Beginners","Vintage","BillTilden-AdvancedTennis","BillTildensTennisForBeginners.mp4",603,"Big Bill Tilden, the dominant player of the 1920s, narrates his own lesson on how to play the game."],
+  ["Suburbs & Tennis (Home Movies)",1930,"6267HMSuburbsDrivingPOVsTennis01470924","6267_HM_Suburbs_driving_POVs_Tennis_01_47_09_24.mp4",519,"1930 home movies: brand-new highways, manicured suburbs, cherry blossoms — and tennis in the backyard."]
+ ]},
+ {num:11, call:"WRESTLE", name:"Wrestling Classics", shows:[
+  ["Alias the Champ",1949,"alias-the-champ-republic","Alias the Champ  republic.mp4",3577,"Gangsters muscle in on the California wrestling scene and frame a wrestler who won't knuckle under for murder. A Republic Pictures feature."],
+  ["Girl Wrestlers Mix It in Furious Championship Bout",1937,"univNewsGirlWrestlers","girls-wrestling_512kb.mp4",106,"Universal Newsreel, September 1937: Dolores Gonzales vs. Clara Mortensen in San Antonio's first professional women's wrestling bout, refereed by Dr. Karl Sarpolis."],
+  ["George Hackenschmidt",1910,"george-hackenschmidt-2","George_Hackenschmidt_2.mp4",63,"The Russian Lion — strongman and professional wrestling's first world heavyweight champion — in 1910 footage."],
+  ["Gorgeous George vs. Larry Moquin",1950,"1950-gorgeous-george-vs-larry-moquin-nwa-los-angeles","1950 - Gorgeous George vs Larry Moquin - NWA Los Angeles.mp4",725,"The Human Orchid himself, Gorgeous George, in a 1950 Los Angeles match against Larry Moquin."],
+  ["Jack Benny Referees a Wrestling Match",1962,"621211TheJackBennyProgramS13e11JackRefereesAWrestlingMatch","62-12-11  The Jack Benny Program  s13e11  Jack Referees A Wrestling Match.mp4",1465,"Jack feels left out of a charity event at Milton Berle's house — and ends up refereeing a wrestling match."],
+  ["You Asked for It: The Wrestling Chimpanzee",1951,"Asked_For_It_1","You_Asked_For_It_1.ia.mp4",1762,"1951 variety TV: a wrestling chimpanzee, a jive pianist, the secrets of card sharks, and the original commercials."],
+  ["Dick Shikat vs. Toots Mondt",1929,"1929-dick-shikat-vs-toots-mondt","1929 - Dick Shikat vs Toots Mondt.mp4",324,"Two of the men who built modern pro wrestling, in the ring in 1929."],
+  ["The Fat and Lean Wrestling Match",1900,"the-fat-and-lean-wrestling-match-1900-nouvelles-luttes-extravagantes-directed-by-georges-melies","The Fat and Lean Wrestling Match 1900 ‘Nouvelles luttes extravagantes’ Directed by Georges Méliès .mp4",148,"Georges Méliès stages fantastical trick-film wrestling bouts — limbs come off, bodies swap, nobody stays down."],
+  ["Wrestling at the N.Y.A.C.",1905,"loc-film-00564577-wrestling-at-the-n-y-a-c","00060850.mp4",188,"An early Library of Congress film of wrestlers at the New York Athletic Club, 1905."]
+ ]},
+ {num:12, call:"NIGHT", name:"Night Shift Horror", shows:[
+  ["Robot Monster",1953,"robot-monster-1953_202508","Robot Monster (1953).mp4",3759,"Ro-Man — gorilla suit, diving helmet, bubble machine — is sent to wipe out humanity, then falls for the last family's daughter. The night-shift robot movie."],
+  ["The Phantom Creeps: Chapter 12",1939,"the_phantom_creeps_ep12","ep12_512kb.mp4",1194,"Bela Lugosi's mad scientist, his giant robot and his world-destroying inventions, in the final chapter of the 1939 serial."],
+  ["White Zombie",1932,"White_Zombie_1932","White_Zombie_512kb.mp4",4004,"Bela Lugosi as Murder Legendre, turning the living into zombie labor in a Haitian sugar mill. The first zombie movie."],
+  ["Tormented",1960,"tormented","tormented_512kb.mp4",4571,"A jazz musician lets his ex fall from a lighthouse, then her ghost starts showing up everywhere. Shot on a shoestring, genuinely eerie."],
+  ["Manos: The Hands of Fate",1966,"ManosTheHandsofFate","Manos-TheHandsofFate_512kb.mp4",4123,"A lost family, a backwoods shack, Torgo the caretaker, and The Master who worships Manos. You have been warned."],
+  ["The Screaming Skull",1958,"TheScreamingSkull","TheScreamingSkull.mp4",4041,"A widower remarries and moves back into the house he shared with his first wife. Her ghost may still be hanging around."]
+ ]}
+];
+
+CHANNELS.forEach(function(ch){
+  ch.shows = ch.shows.map(function(s){
+    return {title:s[0], year:s[1], id:s[2], file:s[3], dur:s[4], desc:s[5], ch:ch,
+      url:"https://archive.org/download/"+encodeURIComponent(s[2])+"/"+s[3].split("/").map(encodeURIComponent).join("/")};
+  });
+  ch.total = ch.shows.reduce(function(a,s){return a+s.dur},0);
+});
+
+var video=document.getElementById("video");
+var state={chIdx:0, lastIdx:0, mode:"live", show:null, progStart:0, progEnd:0, paused:false, behindLive:false};
+var guideOffsetMin=0; /* minutes ahead of now the guide window starts; never negative — no past listings */
+var guideWindowMin=window.innerWidth<=640?90:120;
+
+function fmtTime(d){var h=d.getHours(),m=d.getMinutes(),ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+(m<10?"0":"")+m+" "+ap;}
+function fmtDur(sec){var m=Math.round(sec/60);if(m<60)return m+" min";return Math.floor(m/60)+"h "+(m%60? (m%60)+"m":"").trim();}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});}
+
+/* What's on a channel at a given epoch-second: walk the daily loop. */
+function programAt(ch, epochSec){
+  var dayStart=new Date(epochSec*1000); dayStart.setHours(0,0,0,0);
+  var elapsed=epochSec-dayStart.getTime()/1000;
+  var pos=((elapsed%ch.total)+ch.total)%ch.total;
+  var acc=0;
+  for(var i=0;i<ch.shows.length;i++){
+    if(pos<acc+ch.shows[i].dur){
+      var start=epochSec-(pos-acc);
+      return {show:ch.shows[i], idx:i, start:start, end:start+ch.shows[i].dur, offset:pos-acc};
+    }
+    acc+=ch.shows[i].dur;
+  }
+}
+function programsInWindow(ch, winStart, winEnd){
+  var out=[], cur=programAt(ch, winStart), guard=0;
+  while(cur.start<winEnd && guard++<40){
+    out.push(cur);
+    var nextIdx=(cur.idx+1)%ch.shows.length;
+    cur={show:ch.shows[nextIdx], idx:nextIdx, start:cur.end, end:cur.end+ch.shows[nextIdx].dur, offset:0};
+  }
+  return out;
+}
+
+/* ---------- static burst + channel bug ---------- */
+var staticFx=document.getElementById("staticFx"), bug=document.getElementById("bug"), bugTimer=null;
+function staticBurst(){
+  var ctx=staticFx.getContext("2d"), frames=0;
+  staticFx.style.opacity="0.85";
+  (function draw(){
+    var img=ctx.createImageData(160,90), d=img.data;
+    for(var i=0;i<d.length;i+=4){var v=Math.random()*255|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}
+    ctx.putImageData(img,0,0);
+    ctx.drawImage(staticFx,0,0,160,90,0,0,320,180);
+    if(++frames<9) requestAnimationFrame(draw); else staticFx.style.opacity="0";
+  })();
+}
+function showBug(text){
+  bug.textContent=text; bug.classList.add("show");
+  clearTimeout(bugTimer); bugTimer=setTimeout(function(){bug.classList.remove("show")},2600);
+}
+
+/* ---------- tuning ---------- */
+var tuningEl=document.getElementById("tuning"), errBox=document.getElementById("errBox");
+function loadShow(show, offsetSec, mode, progStart, progEnd){
+  state.show=show; state.mode=mode; state.progStart=progStart; state.progEnd=progEnd;
+  state.paused=false; state.behindLive=false;
+  errBox.classList.remove("show");
+  tuningEl.classList.add("show");
+  video.src=show.url;
+  var seekTo=Math.max(0, Math.min(offsetSec||0, show.dur-3));
+  function onMeta(){
+    video.removeEventListener("loadedmetadata",onMeta);
+    if(seekTo>2){ try{video.currentTime=seekTo;}catch(e){} }
+    var p=video.play(); if(p&&p.catch)p.catch(function(){});
+  }
+  video.addEventListener("loadedmetadata",onMeta);
+  updateNowBar(); renderGuide(); syncControls();
+}
+function tune(idx, opts){
+  opts=opts||{};
+  if(idx!==state.chIdx) state.lastIdx=state.chIdx;
+  state.chIdx=((idx%CHANNELS.length)+CHANNELS.length)%CHANNELS.length;
+  var ch=CHANNELS[state.chIdx];
+  var now=Date.now()/1000, prog=programAt(ch, now);
+  if(!opts.quiet){ staticBurst(); showBug("CH "+ch.num+" · "+ch.call);
+    if(window.innerWidth<=980)document.getElementById("screen").scrollIntoView({behavior:"smooth",block:"start"}); }
+  loadShow(prog.show, prog.offset, "live", prog.start, prog.end);
+}
+function watchFromStart(show){
+  var chIdx=CHANNELS.indexOf(show.ch);
+  if(chIdx!==state.chIdx) state.lastIdx=state.chIdx;
+  state.chIdx=chIdx;
+  staticBurst(); showBug("CH "+show.ch.num+" · "+show.ch.call);
+  var now=Date.now()/1000;
+  loadShow(show, 0, "vod", now, now+show.dur);
+  document.getElementById("screen").scrollIntoView({behavior:"smooth",block:"start"});
+}
+video.addEventListener("canplay",function(){tuningEl.classList.remove("show");});
+video.addEventListener("playing",function(){tuningEl.classList.remove("show");state.paused=false;syncControls();});
+video.addEventListener("pause",function(){state.paused=true;syncControls();});
+video.addEventListener("error",function(){
+  if(video.error&&video.error.code===1)return; /* aborted by a channel change */
+  tuningEl.classList.remove("show"); soundCta.hidden=true;
+  document.getElementById("errText").textContent="CH "+CHANNELS[state.chIdx].num+" didn't come in. Try again, or flip to the next channel.";
+  errBox.classList.add("show");
+},true);
+video.addEventListener("ended",function(){
+  if(state.mode==="live"){ tune(state.chIdx,{quiet:true}); }
+  else{
+    var ch=CHANNELS[state.chIdx], i=ch.shows.indexOf(state.show);
+    watchFromStart(ch.shows[(i+1)%ch.shows.length]);
+  }
+});
+
+/* ---------- now bar ---------- */
+function updateNowBar(){
+  var ch=CHANNELS[state.chIdx], s=state.show; if(!s)return;
+  document.getElementById("chBadge").textContent="CH "+ch.num+" · "+ch.call+" — "+ch.name;
+  var mb=document.getElementById("modeBadge");
+  if(state.mode==="live"){ mb.textContent=state.behindLive?"❚❚ PAUSED — BEHIND LIVE":"● LIVE — JOINED IN PROGRESS"; mb.className="mode"; }
+  else{ mb.textContent="▶ ON DEMAND — FROM THE START"; mb.className="mode vod"; }
+  document.getElementById("nowTitle").textContent=s.title;
+  document.getElementById("nowMeta").textContent=s.year+" · "+fmtDur(s.dur)+" · "+ch.name;
+  document.getElementById("nowDesc").textContent=s.desc;
+  document.getElementById("tStart").textContent=fmtTime(new Date(state.progStart*1000));
+  document.getElementById("tEnd").textContent="Ends "+fmtTime(new Date(state.progEnd*1000));
+  /* up next on this channel */
+  var prog=programAt(ch, state.mode==="live"?state.progEnd+1:Date.now()/1000);
+  var names=[], cur=prog;
+  for(var i=0;i<3;i++){
+    names.push("<b>"+esc(cur.show.title)+"</b> "+fmtTime(new Date(cur.start*1000)));
+    var ni=(cur.idx+1)%ch.shows.length;
+    cur={show:ch.shows[ni],idx:ni,start:cur.end,end:cur.end+ch.shows[ni].dur};
+  }
+  document.getElementById("upNext").innerHTML="Up next on CH "+ch.num+": "+names.join(" &nbsp;·&nbsp; ");
+  tickProgress();
+}
+function tickProgress(){
+  if(!state.show)return;
+  var now=Date.now()/1000, pct, left;
+  if(state.mode==="live" && !state.behindLive){
+    pct=(now-state.progStart)/(state.progEnd-state.progStart)*100;
+    left=state.progEnd-now;
+    if(left<=0){ tune(state.chIdx,{quiet:true}); return; }
+  }else{
+    var t=video.currentTime||0;
+    pct=t/state.show.dur*100; left=state.show.dur-t;
+    var seek=document.getElementById("seek");
+    if(document.activeElement!==seek) seek.value=Math.round(pct*10);
+  }
+  document.getElementById("progFill").style.width=Math.max(0,Math.min(100,pct))+"%";
+  document.getElementById("tLeft").textContent=left>90?Math.round(left/60)+" min left":Math.max(0,Math.round(left))+" sec left";
+}
+
+/* ---------- guide ---------- */
+var rowsEl=document.getElementById("rows"), rulerEl=document.getElementById("ruler");
+function windowMinutes(){ return guideWindowMin; }
+function renderGuide(){
+  var now=Date.now()/1000;
+  /* The guide starts at what's on now (or later) and only goes forward:
+     the window never opens before the current moment, so shows that
+     already ended never appear. */
+  guideOffsetMin=Math.max(0,guideOffsetMin);
+  var winStart=now+guideOffsetMin*60, span=windowMinutes()*60, winEnd=winStart+span;
+  /* ruler: label the left edge, then tick on the half hour */
+  var rh='<span style="left:0%">'+(guideOffsetMin===0?"Now · ":"")+fmtTime(new Date(winStart*1000))+'</span>';
+  var rulerW=rulerEl.clientWidth||600, labelW=guideOffsetMin===0?100:68;
+  for(var t=Math.ceil(winStart/1800)*1800;t<winEnd;t+=1800){
+    var left=(t-winStart)/span*100;
+    if(left/100*rulerW<labelW+10)continue; /* don't crowd the left-edge label */
+    rh+='<span style="left:'+left+'%">'+fmtTime(new Date(t*1000))+'</span><i style="left:'+left+'%"></i>';
+  }
+  rulerEl.innerHTML=rh;
+  /* rows */
+  var html="";
+  CHANNELS.forEach(function(ch,ci){
+    html+='<div class="row'+(ci===state.chIdx?" tuned":"")+'">';
+    html+='<button type="button" class="chcell" data-tune="'+ci+'" aria-label="Flip to channel '+ch.num+', '+esc(ch.name)+'">'
+        +'<span class="num"><em>'+ch.num+'</em> '+ch.call+'</span><span class="nm">'+esc(ch.name)+'</span></button>';
+    html+='<div class="track">';
+    var shiftPx=0;
+    programsInWindow(ch,winStart,winEnd).forEach(function(p){
+      if(p.end<=now)return; /* already ended — never listed */
+      var l=Math.max(0,(p.start-winStart)/span*100), r=Math.min(100,(p.end-winStart)/span*100);
+      var trackW=Math.max(200,(rowsEl.clientWidth||900)-(window.innerWidth<=980?104:158));
+      /* The show on at the left edge stays listed and tappable even if it
+         ends in a couple of minutes; it gets a minimum width instead of
+         being dropped as a sliver. */
+      var edge=p.start<winStart&&p.end>winStart;
+      if(!edge&&((r-l)/100*trackW<30||(r>99&&r-l<4.5)))return;
+      var onair=now>=p.start&&now<p.end;
+      var tunedProg=onair&&ci===state.chIdx&&state.mode==="live";
+      /* Reserve real space for that minimum-width cell: shift the rest of
+         the row right by the shortfall so no following title is covered. */
+      var leftPx=2;
+      if(edge){ if((r-l)/100*trackW<64)shiftPx=Math.round(68-(r-l)/100*trackW); }
+      else leftPx=2+shiftPx;
+      /* A shifted row can push its last cell past the right edge: shrink
+         it to fit, or drop it if almost none of it would show. */
+      var widthStyle="calc("+(r-l)+"% - 4px)";
+      var leftTotal=l/100*trackW+leftPx, widthPx=(r-l)/100*trackW-4;
+      if(leftTotal+widthPx>trackW-2){
+        widthPx=trackW-2-leftTotal;
+        if(widthPx<28&&!edge)return;
+        widthStyle=Math.max(28,Math.round(widthPx))+"px";
+      }
+      html+='<button type="button" class="prog'+(edge?" edge":"")+(onair?" onair":"")+(tunedProg?" tuned-prog":"")+'" '
+        +'style="left:calc('+l+'% + '+leftPx+'px);width:'+widthStyle+'" data-show="'+ci+':'+p.idx+'" data-start="'+p.start+'" data-end="'+p.end+'" '
+        +'aria-label="'+esc(p.show.title)+', '+fmtTime(new Date(p.start*1000))+' to '+fmtTime(new Date(p.end*1000))+' on channel '+ch.num+'">'
+        +'<span class="pt">'+esc(p.show.title)+'</span>'
+        +'<span class="pm">'+fmtTime(new Date(p.start*1000))+" · "+p.show.year+" · "+fmtDur(p.show.dur)+'</span></button>';
+    });
+    html+='</div></div>';
+  });
+  rowsEl.innerHTML=html;
+  document.getElementById("winNow").classList.toggle("on",guideOffsetMin===0);
+  document.querySelectorAll("[data-zoom]").forEach(function(b){b.classList.toggle("on",+b.getAttribute("data-zoom")===guideWindowMin);});
+}
+rowsEl.addEventListener("click",function(e){
+  var cell=e.target.closest("[data-tune]");
+  if(cell){ tune(parseInt(cell.getAttribute("data-tune"),10)); return; }
+  var prog=e.target.closest("[data-show]");
+  if(prog){
+    var parts=prog.getAttribute("data-show").split(":");
+    var ch=CHANNELS[+parts[0]], show=ch.shows[+parts[1]];
+    var start=+prog.getAttribute("data-start"), end=+prog.getAttribute("data-end"), now=Date.now()/1000;
+    if(now>=start&&now<end&&+parts[0]!==state.chIdx){ tune(+parts[0]); return; }
+    openSheet(show,start,end);
+  }
+});
+document.querySelectorAll("[data-zoom]").forEach(function(b){b.addEventListener("click",function(){guideWindowMin=+b.getAttribute("data-zoom");renderGuide();});});
+document.getElementById("winNext").addEventListener("click",function(){guideOffsetMin=Math.min(720,guideOffsetMin+Math.round(guideWindowMin/2));renderGuide();});
+document.getElementById("winNow").addEventListener("click",function(){guideOffsetMin=0;renderGuide();});
+
+/* ---------- info sheet ---------- */
+var sheetBack=document.getElementById("sheetBack"), sheetShow=null;
+function openSheet(show,start,end){
+  sheetShow=show;
+  document.getElementById("sheetBadge").textContent="CH "+show.ch.num+" · "+show.ch.call+" — "+show.ch.name;
+  document.getElementById("sheetTitle").textContent=show.title;
+  var when="";
+  if(start){ var now=Date.now()/1000;
+    when=(now>=start&&now<end?"On now · ends "+fmtTime(new Date(end*1000)):fmtTime(new Date(start*1000))+" – "+fmtTime(new Date(end*1000)))+" · ";
+  }
+  document.getElementById("sheetMeta").textContent=when+show.year+" · "+fmtDur(show.dur);
+  document.getElementById("sheetDesc").textContent=show.desc;
+  sheetBack.classList.add("show");
+}
+function closeSheet(){sheetBack.classList.remove("show");}
+document.getElementById("sheetClose").addEventListener("click",closeSheet);
+sheetBack.addEventListener("click",function(e){if(e.target===sheetBack)closeSheet();});
+document.getElementById("sheetWatch").addEventListener("click",function(){closeSheet();if(sheetShow)watchFromStart(sheetShow);});
+document.getElementById("sheetTune").addEventListener("click",function(){closeSheet();if(sheetShow)tune(CHANNELS.indexOf(sheetShow.ch));});
+
+/* ---------- controls ---------- */
+var soundCta=document.getElementById("soundCta");
+function syncControls(){
+  var playLabel=state.paused?"▶ Play":"⏸ Pause";
+  document.getElementById("playBtn").textContent=playLabel;
+  document.getElementById("mPlay").textContent=playLabel;
+  var muteLabel=video.muted?"🔊 Sound on":"🔇 Mute";
+  document.getElementById("muteBtn").textContent=muteLabel;
+  document.getElementById("mMute").textContent=video.muted?"🔊 Sound":"🔇 Mute";
+  soundCta.hidden=!video.muted||errBox.classList.contains("show");
+  document.getElementById("liveBtn").hidden=!(state.mode==="vod"||state.behindLive);
+  document.getElementById("seek").hidden=state.mode!=="vod";
+}
+function togglePlay(){
+  if(video.paused){ var p=video.play(); if(p&&p.catch)p.catch(function(){}); }
+  else{ video.pause(); if(state.mode==="live"){state.behindLive=true;updateNowBar();} }
+  setTimeout(syncControls,60);
+}
+function toggleMute(){ video.muted=!video.muted; if(!video.muted&&video.paused)togglePlay(); syncControls(); }
+document.getElementById("chUp").addEventListener("click",function(){tune(state.chIdx+1);});
+document.getElementById("chDown").addEventListener("click",function(){tune(state.chIdx-1);});
+document.getElementById("mChUp").addEventListener("click",function(){tune(state.chIdx+1);});
+document.getElementById("mChDown").addEventListener("click",function(){tune(state.chIdx-1);});
+document.getElementById("lastBtn").addEventListener("click",function(){tune(state.lastIdx);});
+document.getElementById("playBtn").addEventListener("click",togglePlay);
+document.getElementById("mPlay").addEventListener("click",togglePlay);
+document.getElementById("muteBtn").addEventListener("click",toggleMute);
+document.getElementById("mMute").addEventListener("click",toggleMute);
+soundCta.addEventListener("click",toggleMute);
+document.getElementById("liveBtn").addEventListener("click",function(){tune(state.chIdx);});
+document.getElementById("mGuide").addEventListener("click",function(){document.getElementById("guide").scrollIntoView({behavior:"smooth"});});
+document.getElementById("errRetry").addEventListener("click",function(){tune(state.chIdx);});
+document.getElementById("errNext").addEventListener("click",function(){tune(state.chIdx+1);});
+document.getElementById("fsBtn").addEventListener("click",function(){
+  var el=document.getElementById("screen");
+  if(el.requestFullscreen)el.requestFullscreen().catch(function(){});
+  else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
+});
+document.getElementById("seek").addEventListener("input",function(e){
+  if(state.show)video.currentTime=e.target.value/1000*state.show.dur;
+});
+video.addEventListener("click",togglePlay);
+var digitBuf="", digitTimer=null;
+document.addEventListener("keydown",function(e){
+  if(e.target.tagName==="INPUT")return;
+  if(e.key==="ArrowUp"){e.preventDefault();tune(state.chIdx+1);}
+  else if(e.key==="ArrowDown"){e.preventDefault();tune(state.chIdx-1);}
+  else if(e.key===" "){e.preventDefault();togglePlay();}
+  else if(e.key==="Escape")closeSheet();
+  else if(/^[0-9]$/.test(e.key)){
+    /* channels run 2-12: a leading 1 waits for a second digit */
+    digitBuf+=e.key; clearTimeout(digitTimer);
+    var num=parseInt(digitBuf,10);
+    var i=CHANNELS.findIndex(function(c){return c.num===num});
+    if(digitBuf.length>=2||digitBuf!=="1"){ if(i>=0)tune(i); digitBuf=""; }
+    else digitTimer=setTimeout(function(){digitBuf="";},1200);
+  }
+});
+
+/* ---------- browse / search ---------- */
+var allShows=[];
+CHANNELS.forEach(function(ch){ch.shows.forEach(function(s){allShows.push(s);});});
+document.getElementById("browseSub").textContent=allShows.length+" programs across "+CHANNELS.length+" channels — tap one to watch it from the start.";
+function renderCards(q){
+  q=(q||"").toLowerCase().trim();
+  var list=allShows.filter(function(s){
+    return !q||(s.title+" "+s.year+" "+s.ch.name+" "+s.ch.call+" "+s.desc).toLowerCase().indexOf(q)>=0;
+  });
+  document.getElementById("cards").innerHTML=list.map(function(s){
+    var ci=CHANNELS.indexOf(s.ch), si=s.ch.shows.indexOf(s);
+    return '<button type="button" class="card" data-card="'+ci+':'+si+'">'
+      +'<span class="cm">CH '+s.ch.num+" · "+s.ch.call+" · "+s.year+" · "+fmtDur(s.dur)+'</span>'
+      +'<span class="ct">'+esc(s.title)+'</span>'
+      +'<span class="cd">'+esc(s.desc)+'</span>'
+      +'<span class="play">▶ WATCH FROM START</span></button>';
+  }).join("");
+  document.getElementById("emptyMsg").hidden=list.length>0;
+}
+document.getElementById("cards").addEventListener("click",function(e){
+  var card=e.target.closest("[data-card]"); if(!card)return;
+  var p=card.getAttribute("data-card").split(":");
+  watchFromStart(CHANNELS[+p[0]].shows[+p[1]]);
+});
+document.getElementById("search").addEventListener("input",function(e){renderCards(e.target.value);});
+renderCards("");
+
+/* ---------- clock + timers ---------- */
+function tickClock(){
+  var d=new Date();
+  document.getElementById("clock").textContent=fmtTime(d);
+  document.getElementById("dateline").textContent=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+}
+tickClock();
+setInterval(function(){tickClock();tickProgress();},1000);
+setInterval(renderGuide,30000);
+var resizeTimer=null;
+window.addEventListener("resize",function(){clearTimeout(resizeTimer);resizeTimer=setTimeout(renderGuide,200);});
+
+/* ---------- sign on: start on Retro Toons, already playing (muted) ---------- */
+tune(0,{quiet:true});
+showBug("CH 2 · TOON");
+syncControls();
+</script>
+</body>
+</html>
