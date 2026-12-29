@@ -65,7 +65,7 @@
      player's own top/bottom bands — where its title bar and logo
      sit — fall outside the visible frame. The picture itself is
      fitted to the width and stays whole. Controls stay hidden. */
-  .screen iframe.yt{position:absolute;left:0;top:-48px;width:100%;height:calc(100% + 96px);border:0;display:block;
+  .screen iframe.yt{position:absolute;left:0;top:-64px;width:100%;height:calc(100% + 128px);border:0;display:block;
     background:#000;opacity:0;pointer-events:none;transition:opacity .18s}
   .screen iframe.yt.show{opacity:1}
   .yt-shield{position:absolute;inset:0;display:none}
@@ -83,6 +83,20 @@
   .sound-cta{position:absolute;left:12px;bottom:12px;z-index:6;background:var(--yellow);color:#14173d;font-weight:800;
     padding:10px 16px;border-radius:999px;font-size:14.5px;box-shadow:0 6px 20px rgba(0,0,0,.45);min-height:44px}
   .sound-cta.on{background:rgba(5,8,28,.82);color:#fff;border:1px solid rgba(255,255,255,.55)}
+  /* Pause/Play is always on screen too (bottom right; in full screen
+     Exit stacks above it). Dark = tap to pause; yellow = paused,
+     tap Play to jump back to LIVE. */
+  .pause-cta{position:absolute;right:12px;bottom:12px;z-index:6;background:rgba(5,8,28,.82);color:#fff;
+    border:1px solid rgba(255,255,255,.55);font-weight:800;padding:10px 16px;border-radius:999px;
+    font-size:14.5px;box-shadow:0 6px 20px rgba(0,0,0,.45);min-height:44px}
+  .pause-cta.paused{background:var(--yellow);color:#14173d;border-color:var(--yellow)}
+  /* Paused state, center screen — itself the Play-to-LIVE button. */
+  .paused-note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;display:none;
+    background:rgba(5,8,28,.9);color:#fff;border:2px solid var(--yellow);border-radius:14px;
+    padding:14px 20px;font-weight:800;font-size:16px;line-height:1.4;text-align:center;
+    box-shadow:0 14px 40px rgba(0,0,0,.6);max-width:calc(100% - 32px)}
+  .paused-note.show{display:block}
+  .paused-note b{color:var(--yellow)}
   .err{position:absolute;z-index:5;inset:auto 12px 64px 12px;background:rgba(20,8,8,.92);border:1px solid #ff7a70;
     border-radius:10px;padding:12px 14px;font-size:14px;display:none}
   .err.show{display:block}
@@ -110,6 +124,7 @@
   .rbtn[hidden]{display:none}
   /* remote Sound button: yellow while muted so it's impossible to miss */
   .rbtn.sound-off{background:var(--yellow);color:#14173d;border-color:var(--yellow)}
+  .rbtn.pause-on{background:var(--yellow);color:#14173d;border-color:var(--yellow)}
 
   /* sticky mini-player: the SAME screen element, repositioned by CSS
      only when you scroll past it on a phone — playback, live position
@@ -124,6 +139,9 @@
       width:min(58vw,250px);border-radius:12px;
       box-shadow:0 14px 40px rgba(0,0,0,.65),0 0 0 1px rgba(255,210,31,.55)}
     .screen.mini .sound-cta{display:none}
+    .screen.mini .pause-cta{display:none}
+    .screen.mini .paused-note{font-size:11px;padding:8px 10px;border-radius:10px}
+    .mini-bar button.pause-on{background:var(--yellow);color:#14173d;border-color:var(--yellow)}
     .screen.mini .bug{font-size:10.5px;top:6px;right:7px;padding:2px 6px}
     .screen.mini .tuning{font-size:9.5px;top:6px;left:7px;padding:3px 6px}
     .screen.mini .err{display:none}
@@ -144,8 +162,9 @@
   .screen.pseudo-fs .mini-bar{display:none}
   .screen.pseudo-fs video{height:100%}
   .screen.pseudo-fs .sound-cta{display:block}
+  .screen.pseudo-fs .pause-cta{display:block}
   body.fs-lock{overflow:hidden}
-  .fs-exit{position:absolute;right:12px;bottom:12px;z-index:8;display:none;
+  .fs-exit{position:absolute;right:12px;bottom:66px;z-index:8;display:none;
     background:rgba(5,8,28,.88);color:#fff;border:1px solid rgba(255,255,255,.6);
     font-weight:800;padding:10px 16px;border-radius:999px;font-size:14.5px;min-height:44px}
   .screen.pseudo-fs .fs-exit,.screen:fullscreen .fs-exit{display:block}
@@ -262,8 +281,11 @@
         <div class="bug" id="bug">CH 2</div>
         <div class="tuning" id="tuning">TUNING&hellip;</div>
         <button class="sound-cta" id="soundCta" type="button" aria-pressed="false">🔊 Tap for sound</button>
+        <button class="pause-cta" id="pauseCta" type="button" aria-pressed="false" aria-label="Pause">⏸ Pause</button>
+        <button class="paused-note" id="pausedNote" type="button">⏸ Paused — tap <b>▶ Play</b> to return to LIVE</button>
         <button class="fs-exit" id="fsExit" type="button">✕ Exit full screen</button>
         <div class="mini-bar" aria-label="Mini player controls">
+          <button type="button" id="miniPause" aria-pressed="false" aria-label="Pause">⏸ Pause</button>
           <button type="button" id="miniSound">🔊 Sound</button>
           <button type="button" id="miniFs">⛶ Full</button>
           <button type="button" id="miniTop">↑ Top</button>
@@ -290,6 +312,7 @@
       </div>
 
       <div class="remote" aria-label="Remote control">
+        <button class="rbtn" id="pauseBtn" type="button" aria-pressed="false" aria-label="Pause">⏸ Pause</button>
         <button class="rbtn" id="chDown" type="button">CH −</button>
         <button class="rbtn" id="chUp" type="button">CH +</button>
         <button class="rbtn" id="lastBtn" type="button">↩ Last</button>
@@ -320,7 +343,9 @@
   <footer>
     Everything is live, like real TV: you join every show in progress,
     there&rsquo;s no starting over, and a show with a 🔒 can&rsquo;t be
-    watched early. Missed it? Too bad — it plays when its time comes.
+    watched early. You can pause — but ▶ Play jumps straight back to
+    LIVE, and whatever you missed is gone. Missed it? Too bad — it
+    plays when its time comes.
     <div class="install-row">
       <button type="button" class="install-btn" id="installBtn">📲 Add to Home Screen</button>
       <span class="install-steps" id="installSteps" hidden>On iPhone: tap Share, then “Add to Home Screen.” On Android: tap the ⋮ menu, then “Add to Home screen” / “Install app.” It opens like an app, full screen.</span>
@@ -527,47 +552,44 @@ var CHANNELS = [
   ["Rock Baby, Rock It",1957,"RockBabyRock","RockBabyRockIt1957.mp4",4042,"Dallas teenagers defend their rock and roll club from shady underworld types, with real rockabilly performances."],
   ["Ozzie & Harriet: Ricky's Big Night",1957,"RickysBigNight","rickysbignight.mp4",1540,"Ricky Nelson steps up to the microphone — the episode that launched a rock and roll career."]
  ]},
- {num:25, call:"SALSA", name:"Salsa", shows:[
-  ["Marc Anthony — Vivir Mi Vida","Official video","yt:YXnjy5YlDwk","",327,"The salsa anthem that fills every dance floor."],
-  ["Marc Anthony — Flor Pálida","Official video","yt:3VmoZrxXbmg","",298,"Marc Anthony's tribute to the Cuban son that raised him."],
-  ["Gilberto Santa Rosa & Víctor Manuelle — El Mejor Sonero","Official video","yt:abDPeOqXGcA","",311,"Two of salsa's greatest soneros trading verses."],
-  ["Grupo Niche — Cali Pachanguero","Official video","yt:7KxkMLAZlzw","",291,"The anthem of Cali, Colombia, from Grupo Niche."],
-  ["Jerry Rivera — Que Hay De Malo","Official video","yt:SUgQHe902yQ","",333,"Romantic salsa from Jerry Rivera's prime."],
-  ["La India — Mi Mayor Venganza","Official video","yt:jiW7gzSx1qA","",317,"La Princesa de la Salsa at full power."]
+ {num:25, call:"NATURE", name:"Nature & Animals", shows:[
+  ["Birds of Prey",1938,"BirdsofP1938","BirdsofP1938_512kb.mp4",624,"Hawks, owls and eagles up close in this vintage nature film."],
+  ["Animals in Modern Life",1937,"Animalsi1937","Animalsi1937_512kb.mp4",610,"How animals work, travel and live alongside people in the 1930s."],
+  ["Insect Zoo",1950,"insect_zoo","insect_zoo_512kb.mp4",570,"A trip through a zoo where the exhibits have six legs."],
+  ["Yellowstone",1936,"Yellowstone_","Yellowstone_512kb.mp4",3793,"Geysers, wildlife and canyon views on a vintage tour of Yellowstone."],
+  ["Four Seasons of Yellowstone",1970,"gov.archives.arc.52645","gov.archives.arc.52645_512kb.mp4",1653,"Yellowstone through snow, spring runoff, summer and fall color. A U.S. government film."],
+  ["Animals in the Service of Man","Vintage","animals_in_the_service_of_man_1","animals_in_the_service_of_man_1_512kb.mp4",697,"Working animals — horses, dogs and more — and the jobs they do for people."]
  ]},
- {num:26, call:"REGGAETON", name:"Reggaeton", shows:[
-  ["Daddy Yankee — Gasolina","Official video","yt:CCF1_jI8Prk","",254,"The song that took reggaeton worldwide."],
-  ["Daddy Yankee & Snow — Con Calma","Official video","yt:DiItGE3eAyQ","",211,"Daddy Yankee flips Snow's “Informer” into a stadium chant."],
-  ["Wisin & Yandel — Rakata","Official video","yt:uvIuAHsfNdc","",184,"El dúo de la historia with a perreo classic."],
-  ["J Balvin & Bad Bunny — La Canción","Official video","yt:LxOTsiV4tkQ","",251,"Balvin and Benito slow it down on their Oasis collab."],
-  ["Daddy Yankee — Shaky Shaky","Official video","yt:aKuivabiOns","",239,"The King of Reggaeton with a dancefloor command."],
-  ["Nicky Jam & Ozuna — Te Robaré","Official video","yt:aA_kuFTV-P8","",204,"Nicky Jam and Ozuna trade hooks."]
+ {num:26, call:"CLASSIC", name:"Classic TV", shows:[
+  ["Bonanza: The Trail Gang","1960s","Bonanza_-_The_Trail_Gang","Bonanza_-_The_Trail_Gang_512kb.mp4",2957,"The Cartwrights face down a gang bringing trouble to the Ponderosa."],
+  ["The Beverly Hillbillies: The Clampetts Strike Oil",1962,"Beverly_Hillbillies_Ep01_The_Clampetts_Strike_Oil","BH01_The_Clampetts_Strike_Oil_512kb.mp4",1492,"Jed strikes oil and the Clampetts head for Beverly Hills — the very first episode."],
+  ["Bonanza: Bitter Water",1960,"Bonanza-BitterWater","Bonanza_Bitter_Water_S01-E29_512kb.mp4",2964,"A drought pits the Cartwrights against a neighbor who controls the water."],
+  ["The Beverly Hillbillies: The Servants",1962,"Beverly_Hillbillies_Ep07_The_Servants","BH07_The_Servants_512kb.mp4",1500,"The Clampetts hire servants and turn the mansion upside down."],
+  ["Bonanza: Day of Reckoning","1960s","Bonanza_-_Day_Of_Reckoning","Bonanza_-_Day_Of_Reckoning_512kb.mp4",2966,"An old score comes due on the Ponderosa."]
  ]},
- {num:27, call:"MERENGUE", name:"Merengue", shows:[
-  ["Juan Luis Guerra — Vale la Pena (Live)","Official video","yt:RksYXExb0d0","",246,"Juan Luis Guerra 4.40 live, merengue at full swing."],
-  ["Juan Luis Guerra — La Bilirrubina (Live)","Official video","yt:McV4pBRb-Sg","",233,"The merengue classic, live."],
-  ["Olga Tañón — Es Mentiroso","Official video","yt:FChzlYpau0g","",201,"La Mujer de Fuego reworks her merengue hit."],
-  ["Elvis Crespo & Milly Quezada — Para Darte Mi Vida","Official video","yt:49rim-OQ5p0","",216,"Two merengue giants on one track."],
-  ["Los Hermanos Rosario — La Dueña del Swing","Official video","yt:QCcBiAwp9nc","",265,"Los Hermanos Rosario with the swing anthem."],
-  ["Olga Tañón & Manny Manuel — Mi Corazón Es Tuyo","Official video","yt:wQzyXeE8FHA","",248,"Olga Tañón and Manny Manuel together."]
+ {num:27, call:"HISTORY", name:"History & War", shows:[
+  ["The Battle of Midway",1942,"BattleOfMidway","BattleOfMidway_512kb.mp4",1088,"John Ford's film of the 1942 carrier battle that turned the Pacific war."],
+  ["The Memphis Belle",1944,"MemphisBelle","MemphisBelle_512kb.mp4",2392,"William Wyler flies with a B-17 crew on its 25th mission over Germany."],
+  ["Why We Fight: Prelude to War",1942,"PreludeToWar","PreludeToWar_512kb.mp4",3142,"Frank Capra's landmark film on how the world slid into World War II."],
+  ["Why We Fight: The Battle of Britain",1943,"BattleOfBritain","BattleOfBritain_512kb.mp4",3136,"Britain stands alone against the Luftwaffe in Capra's Why We Fight series."],
+  ["Why We Fight: Divide and Conquer",1943,"DivideAndConquer","DivideAndConquer_512kb.mp4",3382,"The fall of Western Europe, told in captured enemy footage."],
+  ["Why We Fight: War Comes to America",1945,"WarComesToAmerica","WarComesToAmerica_512kb.mp4",3835,"From Pearl Harbor to a nation mobilized — the final Why We Fight film."]
  ]},
- {num:28, call:"BACHATA", name:"Bachata", shows:[
-  ["Romeo Santos — Propuesta Indecente","Official video","yt:QFs3PIZb3js","",269,"The King of Bachata's biggest solo hit."],
-  ["Romeo Santos — Eres Mía","Official video","yt:8iPcqtHoR3U","",292,"Romeo Santos in full romantic mode."],
-  ["Prince Royce — Corazón Sin Cara","Official video","yt:XNGWDH-6yv8","",213,"Prince Royce's breakout bachata."],
-  ["Juan Luis Guerra — Bachata en Fukuoka","Official video","yt:_4NBD3SqBwg","",189,"Juan Luis Guerra takes bachata to Japan."],
-  ["Monchy & Alexandra — Hoja En Blanco","Official video","yt:xA0DBcsfjTE","",304,"The bachata duo's signature song."],
-  ["Monchy & Alexandra — Perdidos","Official video","yt:BVBZBpfWtp0","",269,"Monchy & Alexandra, lost in love."]
+ {num:28, call:"CARS", name:"Cars & Roads", shows:[
+  ["Design for Dreaming",1956,"Designfo1956","Designfo1956_512kb.mp4",557,"GM's 1956 Motorama as a musical: dream cars, fins and chrome."],
+  ["American Look",1958,"American1958","American1958_512kb.mp4",491,"GM's 1958 Motorama — the cars America was dreaming about."],
+  ["A Touch of Magic",1961,"TouchofM1961","TouchofM1961_512kb.mp4",636,"Pontiac's 1961 musical showcase of its newest cars."],
+  ["Freedom Highway",1956,"FreedomH1956","FreedomH1956_512kb.mp4",1265,"America's new highways and the freedom of the open road."],
+  ["Stop Driving Us Crazy!",1959,"StopDriv1959","StopDriv1959_512kb.mp4",591,"A comic look at the bad driving habits that drive everyone crazy."],
+  ["Last Date",1949,"last_date","last_date_512kb.mp4",1089,"The classic driver-safety film: one reckless date night, lasting consequences."]
  ]},
- {num:29, call:"REGGAE", name:"Reggae", shows:[
-  ["Bob Marley — Is This Love","Official video","yt:69RdQFDuYPI","",234,"Bob Marley & The Wailers, pure sunshine."],
-  ["Bob Marley — Three Little Birds","Official video","yt:HNBCVM4KbUM","",193,"Every little thing is gonna be all right."],
-  ["Bob Marley — Could You Be Loved","Official video","yt:1ti2YCFgCoI","",241,"Marley's disco-era reggae anthem."],
-  ["Bob Marley — Buffalo Soldier","Official video","yt:uMUQMSXLlHM","",163,"The story of the Buffalo Soldiers, Marley style."],
-  ["Sean Paul — Get Busy / Like Glue","Official video","yt:oPQ3o14ksaM","",265,"Sean Paul's dancehall takeover, two hits in one video."],
-  ["Protoje ft. Chronixx — Who Knows","Official video","yt:hzqFmXZ8tOE","",225,"Modern roots reggae from Jamaica's new generation."]
+ {num:29, call:"HOME", name:"Home & Family", shows:[
+  ["The Home Economics Story",1951,"HomeEcon1951","HomeEcon1951_512kb.mp4",748,"Cooking, sewing and running a home — the 1950s home-economics way."],
+  ["Dinner Party",1945,"DinnerPa1945","DinnerPa1945_512kb.mp4",966,"How to throw a proper dinner party, 1940s style."],
+  ["Family Life",1949,"FamilyLi1949","FamilyLi1949_512kb.mp4",589,"A 1940s family learns to get along under one roof."],
+  ["Your Family",1948,"YourFami1948","YourFami1948_512kb.mp4",638,"Home life, chores and getting along, postwar style."],
+  ["Our Changing Family Life",1957,"OurChang1957","OurChang1957_512kb.mp4",1203,"How American family life changed from the farm to the suburbs."]
  ]}
-
 ];
 
 
@@ -575,7 +597,7 @@ var CHANNELS = [
    redirects to one of these anyway; going straight there saves about a
    second on every flip. If a host ever moves, playback falls back to the
    plain address automatically (see loadShow). */
-var NODES = {"Understandin_2": "dn801202/0", "1951-cry-danger-grito-de-terror-parrish-ve-version-en-espanol": "dn710008.ca.archive.org/0", "TheGeneral": "dn800308/0", "CollegeDays": "dn720402.ca.archive.org/0", "NothingSacred": "dn600309/0", "flight_of_apollo_11": "dn600307/0", "Apollo_8_-_Go_For_TLI": "dn600205/0", "HoustonWeveGotAProblem": "dn800206/0", "Apollo_9__Three_To_Make_Ready": "dn800304/0", "gov.ntis.ava03129vnb1": "dn600306/0", "OzzieHarriet--Chess_Set": "dn600206/0", "richard_diamond_-_1x06_the_chess_player": "dn800201/0", "1925VsevolodPudovkinShakhmatnayaGoryachkaChessFever": "dn710308.ca.archive.org/0", "Jackie_Robinson_Story_The": "dn600300/0", "MakeRoomForDaddy-TheLittleLeague1955": "dn800308/0", "mexican-baseball-1947": "dn721905.ca.archive.org/0", "1959-10-05_West_Coast_Hails_First_World_Series": "dn601205/0", "TheBasketballFix1951": "dn600300/0", "TheAdventuresOfOzzieAndHarriet-BasketballPlayersEp115": "dn710800.ca.archive.org/0", "Football_Hero--Ozzie-Harriet": "dn710901.ca.archive.org/0", "csalh_000034": "dn710202.ca.archive.org/0", "you-gotta-be-a-football-hero-1935": "dn721904.ca.archive.org/0", "the-football-toucher-downer-1937": "dn710204.ca.archive.org/0", "hi_de_ho": "dn800307/0", "Reet_Petite_and_Gone": "dn800302/0", "black-and-tan-film": "dn710702.ca.archive.org/0", "st-louis-blues-1929": "dn721901.ca.archive.org/0", "rock_rock_rock": "dn710301.ca.archive.org/0", "RockBabyRock": "dn711008.ca.archive.org/0", "RickysBigNight": "dn710909.ca.archive.org/0", "Popeye_forPresident": "dn801208/0", "bb_snow_white": "dn800205/0", "superman_the_mechanical_monsters": "dn801201/0", "gullivers_travels1939": "dn801204/0", "bb_minnie_the_moocher": "dn800302/0", "popeye_shuteye_popeye": "dn601202/0", "superman_1941": "dn801208/0", "popeye_patriotic_popeye": "dn600300/0", "sherlockjr1924_201909": "dn800200/0", "middleton_family_worlds_fair_1939": "dn600309/0", "CarnivalofSouls": "dn600308/0", "cco_attackofthegiantleeches": "dn800307/0", "Detour": "dn800203/0", "ScarletStreet": "dn600200/0", "TheStranger_0": "dn800308/0", "kansascityconfidencial": "dn801200/0", "Utah_": "dn600305/0", "AbileneTown": "dn800208/0", "AfricaScreams": "dn800306/0", "SantaClausConquerstheMartians1964": "dn801203/0", "teenagers_from_outerspace": "dn600302/0", "giant_gila_monster": "dn800205/0", "The_Killer_Shrews": "dn800304/0", "lost_world": "dn800301/0", "The_Wasp_Women": "dn600203/0", "dick_tracy_meets_gruesome": "dn600304/0", "DickTracyvsCueball": "dn800305/0", "ThePhantomoftheOpera": "dn600306/0", "his_girl_friday_ipod": "dn601203/0", "Nosferatu1922_58": "ia801809/25", "plan-9-from-outer-space_202009": "dn600305/0", "NightOfTheLivingDead-MPEG": "dn600306/0", "the_brain_that_wouldnt_die_ipod": "dn600303/0", "House_On_Haunted_Hill.avi": "dn800307/0", "Angel.and.the.Badman": "dn600302/0", "RandyRidesAlone": "dn800301/0", "TheTrailBeyond1934": "dn600207/0", "SantaFeTrail1940": "dn800301/0", "Suddenly_1954": "dn801204/0", "doa_ipod": "dn601202/0", "BeatTheDevil1953": "dn600206/0", "TheLittleShopOfHorrors1960_765": "dn600204/0", "STEAMBOATBILLJR.1928BusterKeaton": "dn601206/0", "TheFlyingDeuces360p": "dn600302/0", "RogerCormansTheTerror720p": "dn600203/0", "White_Zombie_ACM": "dn600300/0", "SPIDERBABY1964_0": "ia801905/4", "TheAmazingTransparentMan1960": "dn800203/0", "TheMostDangerousGame": "dn600302/0", "dick_tracys_dilemma": "dn800301/0", "sherlockhomesterrorbynight": "dn601205/0", "the_woman_in_green_1945": "dn600309/0", "JungleBook1942_201701": "dn800208/0", "MercurygeminiapolloOverview": "dn800305/0", "SpaceShuttleLaunchAndLandingHighlights": "dn600301/0", "bb_chess_nuts": "dn800302/0", "ThomasSmithChess": "dn800309/0", "WhatMake1952": "dn600300/0", "WorkingD1957": "dn800307/0", "6240_Lady_and_the_Stock_Exchange_The_01_01_01_04": "dn801207/0", "WhatIsMo1947": "dn800208/0", "Usingthe1947": "dn601209/0", "MakeMine1948": "dn800205/0", "QuevivaMexico": "dn800303/0", "1944-bluebeard-barbazul-edgar-g.-ulmer-ve": "dn800304/0", "1941-lady-scarface-frank-woodruff-ve": "dn600202/0", "elgabinetedeldoctorcaligari1920vose": "dn600204/0", "UnChienAndalou_313": "dn600207/0", "SilentWa1945": "dn600305/0", "gov.archives.arc.649611": "dn601208/0", "306-3105": "dn600302/0", "4099_The_Fundamentals_of_Tennis": "dn800208/0", "4098_Beginning_Tennis": "dn800309/0", "BillTilden-AdvancedTennis": "dn800309/0", "alias-the-champ-republic": "dn600206/0", "univNewsGirlWrestlers": "dn800304/0", "1950-gorgeous-george-vs-larry-moquin-nwa-los-angeles": "dn800309/0", "621211TheJackBennyProgramS13e11JackRefereesAWrestlingMatch": "dn800202/0", "Asked_For_It_1": "dn800300/0", "1929-dick-shikat-vs-toots-mondt": "dn800300/0", "the_phantom_creeps_ep12": "dn600308/0", "tormented": "dn801206/0", "ManosTheHandsofFate": "dn800304/0", "TheScreamingSkull": "dn801209/0", "Molly_MooCow_and_the_Butterflies_1935": "dn600209/0", "parrotville-post-office-1935": "dn600300/0", "OldMotherHubbardUBIwerksComiColor": "dn601201/0", "PussInBoots1934": "dn801202/0", "TheValiantTailor": "dn600200/0", "spinning-mice-1935": "dn800309/0", "little-lamby-1937": "dn600207/0", "hunky-and-spunky": "dn601207/0", "greedy-humpty-dumpty-1936": "dn600205/0", "BalloonLand": "dn800308/0", "the-parrotville-fire-department-1934": "dn800300/0", "molly-moo-cow-and-rip-van-winkle-1935": "dn800306/0", "EducatedFish-1937": "dn601208/0", "small-fry-1939": "dn600208/0", "Jolly_Fish_1932": "dn600205/0", "Popeye_meetsSinbadtheSailor": "dn601204/0", "the-haunted-ship_1930": "ia800704/15", "MollyMooCowAndRobinsonCrusoe": "dn601202/0", "Peeping_Penguins_1937": "dn800309/0", "hawaiian-birds-1936": "dn800201/0", "ThePlayfulPolarBears-1938": "dn600305/0", "Fiddlesticks1930UbIwerks": "dn800308/0"};
+var NODES = {"Understandin_2": "dn801202/0", "1951-cry-danger-grito-de-terror-parrish-ve-version-en-espanol": "dn710008.ca.archive.org/0", "TheGeneral": "dn800308/0", "CollegeDays": "dn720402.ca.archive.org/0", "NothingSacred": "dn600309/0", "flight_of_apollo_11": "dn600307/0", "Apollo_8_-_Go_For_TLI": "dn600205/0", "HoustonWeveGotAProblem": "dn800206/0", "Apollo_9__Three_To_Make_Ready": "dn800304/0", "gov.ntis.ava03129vnb1": "dn600306/0", "OzzieHarriet--Chess_Set": "dn600206/0", "richard_diamond_-_1x06_the_chess_player": "dn800201/0", "1925VsevolodPudovkinShakhmatnayaGoryachkaChessFever": "dn801206/0", "Jackie_Robinson_Story_The": "dn600300/0", "MakeRoomForDaddy-TheLittleLeague1955": "dn800308/0", "mexican-baseball-1947": "dn721905.ca.archive.org/0", "1959-10-05_West_Coast_Hails_First_World_Series": "dn601205/0", "TheBasketballFix1951": "dn600300/0", "TheAdventuresOfOzzieAndHarriet-BasketballPlayersEp115": "dn710800.ca.archive.org/0", "Football_Hero--Ozzie-Harriet": "dn710901.ca.archive.org/0", "csalh_000034": "dn710202.ca.archive.org/0", "you-gotta-be-a-football-hero-1935": "dn721904.ca.archive.org/0", "the-football-toucher-downer-1937": "dn710204.ca.archive.org/0", "hi_de_ho": "dn800307/0", "Reet_Petite_and_Gone": "dn800302/0", "black-and-tan-film": "dn710702.ca.archive.org/0", "st-louis-blues-1929": "dn721901.ca.archive.org/0", "rock_rock_rock": "dn710301.ca.archive.org/0", "RockBabyRock": "dn711008.ca.archive.org/0", "RickysBigNight": "dn710909.ca.archive.org/0", "Popeye_forPresident": "dn801208/0", "bb_snow_white": "dn800205/0", "superman_the_mechanical_monsters": "dn801201/0", "gullivers_travels1939": "dn801204/0", "bb_minnie_the_moocher": "dn800302/0", "popeye_shuteye_popeye": "dn601202/0", "superman_1941": "dn801208/0", "popeye_patriotic_popeye": "dn600300/0", "sherlockjr1924_201909": "dn800200/0", "middleton_family_worlds_fair_1939": "dn600309/0", "CarnivalofSouls": "dn600308/0", "cco_attackofthegiantleeches": "dn800307/0", "Detour": "dn800203/0", "ScarletStreet": "dn600200/0", "TheStranger_0": "dn800308/0", "kansascityconfidencial": "dn801200/0", "Utah_": "dn600305/0", "AbileneTown": "dn800208/0", "AfricaScreams": "dn800306/0", "SantaClausConquerstheMartians1964": "dn801203/0", "teenagers_from_outerspace": "dn600302/0", "giant_gila_monster": "dn800205/0", "The_Killer_Shrews": "dn800304/0", "lost_world": "dn800301/0", "The_Wasp_Women": "dn600203/0", "dick_tracy_meets_gruesome": "dn600304/0", "DickTracyvsCueball": "dn800305/0", "ThePhantomoftheOpera": "dn600306/0", "his_girl_friday_ipod": "dn601203/0", "Nosferatu1922_58": "ia801809/25", "plan-9-from-outer-space_202009": "dn600305/0", "NightOfTheLivingDead-MPEG": "dn600306/0", "the_brain_that_wouldnt_die_ipod": "dn600303/0", "House_On_Haunted_Hill.avi": "dn800307/0", "Angel.and.the.Badman": "dn600302/0", "RandyRidesAlone": "dn800301/0", "TheTrailBeyond1934": "dn600207/0", "SantaFeTrail1940": "dn800301/0", "Suddenly_1954": "dn801204/0", "doa_ipod": "dn601202/0", "BeatTheDevil1953": "dn600206/0", "TheLittleShopOfHorrors1960_765": "dn600204/0", "STEAMBOATBILLJR.1928BusterKeaton": "dn601206/0", "TheFlyingDeuces360p": "dn600302/0", "RogerCormansTheTerror720p": "dn600203/0", "White_Zombie_ACM": "dn600300/0", "SPIDERBABY1964_0": "ia801905/4", "TheAmazingTransparentMan1960": "dn800203/0", "TheMostDangerousGame": "dn600302/0", "dick_tracys_dilemma": "dn800301/0", "sherlockhomesterrorbynight": "dn601205/0", "the_woman_in_green_1945": "dn600309/0", "JungleBook1942_201701": "dn800208/0", "MercurygeminiapolloOverview": "dn800305/0", "SpaceShuttleLaunchAndLandingHighlights": "dn600301/0", "bb_chess_nuts": "dn800302/0", "ThomasSmithChess": "dn800309/0", "WhatMake1952": "dn600300/0", "WorkingD1957": "dn800307/0", "6240_Lady_and_the_Stock_Exchange_The_01_01_01_04": "dn801207/0", "WhatIsMo1947": "dn800208/0", "Usingthe1947": "dn601209/0", "MakeMine1948": "dn800205/0", "QuevivaMexico": "dn800303/0", "1944-bluebeard-barbazul-edgar-g.-ulmer-ve": "dn800304/0", "1941-lady-scarface-frank-woodruff-ve": "dn600202/0", "elgabinetedeldoctorcaligari1920vose": "dn600204/0", "UnChienAndalou_313": "dn600207/0", "SilentWa1945": "dn600305/0", "gov.archives.arc.649611": "dn601208/0", "306-3105": "dn600302/0", "4099_The_Fundamentals_of_Tennis": "dn800208/0", "4098_Beginning_Tennis": "dn800309/0", "BillTilden-AdvancedTennis": "dn800309/0", "alias-the-champ-republic": "dn600206/0", "univNewsGirlWrestlers": "dn800304/0", "1950-gorgeous-george-vs-larry-moquin-nwa-los-angeles": "dn800309/0", "621211TheJackBennyProgramS13e11JackRefereesAWrestlingMatch": "dn800202/0", "Asked_For_It_1": "dn800300/0", "1929-dick-shikat-vs-toots-mondt": "dn800300/0", "the_phantom_creeps_ep12": "dn600308/0", "tormented": "dn801206/0", "ManosTheHandsofFate": "dn800304/0", "TheScreamingSkull": "dn801209/0", "Molly_MooCow_and_the_Butterflies_1935": "dn600209/0", "parrotville-post-office-1935": "dn600300/0", "OldMotherHubbardUBIwerksComiColor": "dn601201/0", "PussInBoots1934": "dn801202/0", "TheValiantTailor": "dn600200/0", "spinning-mice-1935": "dn800309/0", "little-lamby-1937": "dn600207/0", "hunky-and-spunky": "dn601207/0", "greedy-humpty-dumpty-1936": "dn600205/0", "BalloonLand": "dn800308/0", "the-parrotville-fire-department-1934": "dn800300/0", "molly-moo-cow-and-rip-van-winkle-1935": "dn800306/0", "EducatedFish-1937": "dn601208/0", "small-fry-1939": "dn600208/0", "Jolly_Fish_1932": "dn600205/0", "Popeye_meetsSinbadtheSailor": "dn601204/0", "the-haunted-ship_1930": "ia800704/15", "MollyMooCowAndRobinsonCrusoe": "dn601202/0", "Peeping_Penguins_1937": "dn800309/0", "hawaiian-birds-1936": "dn800201/0", "ThePlayfulPolarBears-1938": "dn600305/0", "Fiddlesticks1930UbIwerks": "dn800308/0", "BirdsofP1938": "dn801200/0", "Animalsi1937": "dn600204/0", "insect_zoo": "dn800303/0", "Yellowstone_": "dn800303/0", "gov.archives.arc.52645": "dn800306/0", "animals_in_the_service_of_man_1": "dn801206/0", "Bonanza_-_The_Trail_Gang": "dn800304/0", "Beverly_Hillbillies_Ep01_The_Clampetts_Strike_Oil": "dn801200/0", "Bonanza-BitterWater": "dn800307/0", "Beverly_Hillbillies_Ep07_The_Servants": "dn800200/0", "Bonanza_-_Day_Of_Reckoning": "dn600302/0", "BattleOfMidway": "dn801205/0", "MemphisBelle": "dn800300/0", "PreludeToWar": "dn801202/0", "BattleOfBritain": "dn601206/0", "DivideAndConquer": "dn601204/0", "WarComesToAmerica": "dn801202/0", "Designfo1956": "dn801209/0", "American1958": "dn600308/0", "TouchofM1961": "dn800200/0", "FreedomH1956": "dn600300/0", "StopDriv1959": "dn600303/0", "last_date": "dn800302/0", "HomeEcon1951": "dn801201/0", "DinnerPa1945": "dn601201/0", "FamilyLi1949": "dn600302/0", "YourFami1948": "dn801202/0", "OurChang1957": "dn801203/0"};
 CHANNELS.forEach(function(ch){
   ch.shows = ch.shows.map(function(s){
     var path=s[3].split("/").map(encodeURIComponent).join("/");
@@ -591,7 +613,7 @@ CHANNELS.forEach(function(ch){
 });
 
 var video=document.getElementById("video");
-var state={chIdx:0, lastIdx:0, show:null, progStart:0, progEnd:0};
+var state={chIdx:0, lastIdx:0, show:null, progStart:0, progEnd:0, paused:false};
 
 /* ---------- JF Transit player: warmed early, kept ready ----------
    A cold embed takes 12-27s to first picture (player page, scripts,
@@ -629,7 +651,7 @@ function ytTuned(){ return !!(state.show&&state.show.yt&&ytLoadedId===state.show
    signal and retried until the player itself reports the right
    mute state. */
 function ytSyncSound(){
-  if(!ytTuned())return;
+  if(!ytTuned()||state.paused)return; /* a pause is a pause — sound sync never restarts it */
   ytCommand("setVolume",[100]);
   ytCommand(video.muted?"mute":"unMute");
   if(ytPlayerState!==1)ytCommand("playVideo");
@@ -639,7 +661,7 @@ function ytRetrySound(){
   var tries=0;
   ytSoundTimer=setInterval(function(){
     tries++;
-    if(!ytTuned()||tries>16||ytKnownMuted===video.muted){clearInterval(ytSoundTimer);return;}
+    if(!ytTuned()||state.paused||tries>16||ytKnownMuted===video.muted){clearInterval(ytSoundTimer);return;}
     ytListening(); ytSyncSound();
   },700);
 }
@@ -651,10 +673,16 @@ function ytReveal(){
 function onYtState(s){
   ytPlayerState=s;
   if(s===1){ /* playing */
+    if(ytTuned()&&state.paused){
+      /* Pause was pressed before the player was ready and the command
+         was dropped — freeze it now that it's actually playing. */
+      ytReveal(); ytCommand("pauseVideo"); return;
+    }
     if(ytTuned()){
       clearTimeout(ytPauseTimer);
       ytReveal();
       ytSyncSound(); ytRetrySound(); /* sound follows the remote, re-applied once actually playing */
+      pumpWarm(); /* flip landed — background warming may resume */
       /* If the warm start has drifted well behind live (slow load),
          jump to where the channel actually is — once, not a chase. */
       if(ytKnownTime!==null){
@@ -694,7 +722,8 @@ window.addEventListener("message",function(e){
       ytKnownTime=info.currentTime; ytKnownAt=Date.now();
       /* Picture is moving even if the state event was missed in the
          handshake race — TUNING comes down and sound is re-sent. */
-      if(advancing&&ytTuned()){ ytReveal(); ytSyncSound(); }
+      if(advancing&&ytTuned()&&state.paused){ ytReveal(); ytCommand("pauseVideo"); }
+      else if(advancing&&ytTuned()){ ytReveal(); ytSyncSound(); }
     }
   }
   if(data.event==="onStateChange"&&typeof info==="number") onYtState(info);
@@ -776,6 +805,12 @@ var tuningEl=document.getElementById("tuning"), errBox=document.getElementById("
 var tuneToken=0, tuneStartedAt=0, tuningTimer=null, watchdogTimer=null, triedAlt=false, lastProgressAt=0;
 function loadShow(show, offsetSec, progStart, progEnd, useAlt){
   state.show=show; state.progStart=progStart; state.progEnd=progEnd;
+  state.paused=false; /* flipping channels always lands LIVE */
+  /* Background warm-up fetches stop the moment you flip, so the flip
+     gets the phone's full bandwidth — warming competing with the
+     picture is what made slow channels (CH 16 Chess especially)
+     sit on TUNING. Warming resumes once the picture is playing. */
+  if(typeof abortAllWarm==="function")abortAllWarm();
   errBox.classList.remove("show");
   var token=++tuneToken; tuneStartedAt=Date.now(); triedAlt=!!useAlt;
   /* The show's picture is on screen the instant you flip; the stream
@@ -854,8 +889,11 @@ function loadShow(show, offsetSec, progStart, progEnd, useAlt){
   clearInterval(watchdogTimer);
   lastProgressAt=Date.now();
   watchdogTimer=setInterval(function(){
-    if(token!==tuneToken||video.readyState>=3){clearInterval(watchdogTimer);return;}
-    if(Date.now()-lastProgressAt<6000)return;
+    if(token!==tuneToken||state.paused||video.readyState>=3){clearInterval(watchdogTimer);return;}
+    /* Retry via the plain address if nothing arrives for 6s, or if
+       there's still no picture after 15s no matter what — never sit
+       on TUNING forever. */
+    if(Date.now()-lastProgressAt<6000&&Date.now()-tuneStartedAt<15000)return;
     clearInterval(watchdogTimer);
     if(!triedAlt){
       var now=Date.now()/1000;
@@ -925,13 +963,13 @@ video.addEventListener("error",function(){
   document.getElementById("errText").textContent="CH "+CHANNELS[state.chIdx].num+" didn't come in. Try again, or flip to the next channel.";
   errBox.classList.add("show");
 },true);
-video.addEventListener("ended",function(){ tune(state.chIdx,{quiet:true}); });
+video.addEventListener("ended",function(){ if(!state.paused)tune(state.chIdx,{quiet:true}); });
 
 /* ---------- now bar ---------- */
 function updateNowBar(){
   var ch=CHANNELS[state.chIdx], s=state.show; if(!s)return;
   document.getElementById("chBadge").textContent="CH "+ch.num+" · "+ch.call+" — "+ch.name;
-  document.getElementById("modeBadge").textContent="● LIVE";
+  document.getElementById("modeBadge").textContent=state.paused?"⏸ PAUSED":"● LIVE";
   document.getElementById("nowTitle").textContent=s.title;
   document.getElementById("nowMeta").textContent=s.year+" · "+fmtDur(s.dur)+" · "+ch.name;
   document.getElementById("nowDesc").textContent=s.desc;
@@ -950,6 +988,13 @@ function updateNowBar(){
 function tickProgress(){
   if(!state.show)return;
   var now=Date.now()/1000, left=state.progEnd-now;
+  if(state.paused){
+    /* Frozen. The channel keeps airing without you — no rollover
+       tune, no catching up. Play jumps to whatever is live then. */
+    document.getElementById("tLeft").textContent=
+      left>0?"Paused — ▶ Play returns to LIVE":"Paused — a new show is live now";
+    return;
+  }
   if(left<=0){ tune(state.chIdx,{quiet:true}); return; }
   if(left<240){
     queueWarm(programAt(CHANNELS[state.chIdx],state.progEnd+1).show,true);pumpWarm();
@@ -971,7 +1016,7 @@ function renderGuide(){
     ["Sci-Fi, Mystery & Action",[8,9]],
     ["Rockets, Chess & Money",[15,16,17]],
     ["Music",[23,24]],
-    ["Latin & Reggae",[25,26,27,28,29]],
+    ["Nature, History & More",[25,26,27,28,29]],
     ["JF Transit",[18]],
     ["En Español",[19]]
   ];
@@ -1009,6 +1054,7 @@ rowsEl.addEventListener("click",function(e){
     var start=+prog.getAttribute("data-start"), end=+prog.getAttribute("data-end"), now=Date.now()/1000;
     if(now>=start&&now<end){
       if(+parts[0]!==state.chIdx) tune(+parts[0]);
+      else if(state.paused) playToLive();
       else document.getElementById("screenSlot").scrollIntoView({behavior:"smooth",block:"start"});
       return;
     }
@@ -1016,8 +1062,10 @@ rowsEl.addEventListener("click",function(e){
   }
 });
 
-/* ---------- controls: channel, last, sound, full screen. Live only —
-   no pause, no seek, no start-over. Missed it? Too bad, like real TV. */
+/* ---------- controls: pause/play, channel, last, sound, full screen.
+   Pause freezes the picture; Play jumps back to LIVE — whatever is
+   on now, joined in progress. No resume-where-paused, no seek, no
+   start-over. Missed it? Too bad, like real TV. */
 var soundCta=document.getElementById("soundCta");
 function syncControls(){
   /* The Sound control never hides — not after unmuting, not on any
@@ -1029,6 +1077,22 @@ function syncControls(){
   soundCta.textContent=video.muted?"🔊 Tap for sound":"🔊 Sound on · Mute";
   soundCta.classList.toggle("on",!video.muted);
   soundCta.setAttribute("aria-pressed",video.muted?"false":"true");
+  /* Pause/Play mirrors in the remote, on screen, and in the mini
+     player — yellow ▶ Play while paused, dark ⏸ Pause while live. */
+  var pb=document.getElementById("pauseBtn"), pc=document.getElementById("pauseCta"),
+      mp=document.getElementById("miniPause"), pn=document.getElementById("pausedNote");
+  [pb,pc,mp].forEach(function(b){
+    if(!b)return;
+    b.textContent=state.paused?"▶ Play":"⏸ Pause";
+    b.setAttribute("aria-pressed",state.paused?"true":"false");
+    b.setAttribute("aria-label",state.paused?"Play — jump back to live":"Pause");
+  });
+  if(pb)pb.classList.toggle("pause-on",state.paused);
+  if(pc)pc.classList.toggle("paused",state.paused);
+  if(mp)mp.classList.toggle("pause-on",state.paused);
+  if(pn)pn.classList.toggle("show",state.paused);
+  var mode=document.getElementById("modeBadge");
+  if(mode&&state.show)mode.textContent=state.paused?"⏸ PAUSED":"● LIVE";
   if(ms){ms.textContent=video.muted?"🔊 Sound":"🔊 Sound on";
     ms.setAttribute("aria-label",video.muted?"Turn sound on":"Sound is on. Tap to mute");
     ms.classList.toggle("sound-off",video.muted);
@@ -1039,7 +1103,7 @@ function toggleMute(){
   if(state.show&&state.show.yt){
     ytKnownMuted=null; /* force the retry loop to confirm the new state */
     ytSyncSound(); ytRetrySound();
-  }else if(video.paused){var p=video.play();if(p&&p.catch)p.catch(function(){});}
+  }else if(video.paused&&!state.paused){var p=video.play();if(p&&p.catch)p.catch(function(){});}
   syncControls();
 }
 document.getElementById("chUp").addEventListener("click",function(){tune(state.chIdx+1);});
@@ -1047,12 +1111,52 @@ document.getElementById("chDown").addEventListener("click",function(){tune(state
 document.getElementById("lastBtn").addEventListener("click",function(){tune(state.lastIdx);});
 document.getElementById("muteBtn").addEventListener("click",toggleMute);
 soundCta.addEventListener("click",toggleMute);
+/* Pause freezes the current show on every channel — archive streams
+   and the JF Transit embed alike. Sound state is left exactly as it
+   was. The channel keeps airing; you're just not watching it. */
+function pausePlayback(){
+  if(state.paused||!state.show)return;
+  state.paused=true;
+  clearTimeout(tuningTimer); clearInterval(watchdogTimer); clearInterval(ytSoundTimer);
+  tuningEl.classList.remove("show");
+  if(state.show.yt) ytCommand("pauseVideo");
+  else video.pause();
+  syncControls(); tickProgress();
+}
+/* Play jumps back to LIVE: same show still on = seek straight to the
+   live position; show rolled over while paused = tune whatever is
+   live now. The missed part is gone either way. */
+function playToLive(){
+  if(!state.paused)return;
+  state.paused=false;
+  var ch=CHANNELS[state.chIdx], now=Date.now()/1000, prog=programAt(ch,now);
+  showBug("CH "+ch.num+" · LIVE");
+  if(prog.show!==state.show||(!prog.show.yt&&(video.error||!video.getAttribute("src")))){
+    tune(state.chIdx,{quiet:true}); /* rolled over (or stream died) — tune what's live now */
+    return;
+  }
+  state.progStart=prog.start; state.progEnd=prog.end;
+  if(prog.show.yt){
+    ytCommand("seekTo",[Math.floor(prog.offset),true]);
+    ytCommand("playVideo");
+    ytKnownMuted=null; ytSyncSound(); ytRetrySound(); /* sound state preserved */
+  }else{
+    try{video.currentTime=Math.min(prog.offset,prog.show.dur-2);}catch(e){}
+    var p=video.play(); if(p&&p.catch)p.catch(function(){});
+  }
+  updateNowBar(); renderGuide(); syncControls();
+}
+function togglePause(){ if(state.paused)playToLive(); else pausePlayback(); }
+document.getElementById("pauseBtn").addEventListener("click",togglePause);
+document.getElementById("pauseCta").addEventListener("click",togglePause);
+document.getElementById("pausedNote").addEventListener("click",playToLive);
+document.getElementById("miniPause").addEventListener("click",togglePause);
 document.getElementById("errRetry").addEventListener("click",function(){tune(state.chIdx);});
 document.getElementById("errNext").addEventListener("click",function(){tune(state.chIdx+1);});
 /* Full screen on every channel, phone included:
    - Archive channels: player fullscreen, or the video's native
      fullscreen on iPhone (which won't fullscreen a page element).
-   - Embed channels (JF Transit, Latin, Reggae): player fullscreen
+   - Embed channel (JF Transit): player fullscreen
      where allowed; where iOS / an in-app browser blocks it, a
      pseudo-fullscreen fills the whole viewport instead, with an
      obvious Exit button. No channel is left unable to fill the
@@ -1151,6 +1255,7 @@ document.getElementById("screen").addEventListener("click",function(e){
 /* If the phone/browser paused or scrubbed the stream (tab switch,
    native full-screen controls), rejoin live when you come back. */
 function rejoinLive(){
+  if(state.paused)return; /* paused on purpose — stay frozen until Play */
   var now=Date.now()/1000;
   if(state.show&&state.show.yt){tune(state.chIdx,{quiet:true});return;}
   if(state.show&&(video.paused||Math.abs((video.currentTime||0)-(now-state.progStart))>20)){
@@ -1163,7 +1268,10 @@ video.addEventListener("webkitendfullscreen",rejoinLive);
 var digitBuf="", digitTimer=null;
 document.addEventListener("keydown",function(e){
   if(e.target.tagName==="INPUT")return;
-  if(e.key==="ArrowUp"){e.preventDefault();tune(state.chIdx+1);}
+  if(e.key==="p"||e.key==="P"||(e.key===" "&&e.target.tagName!=="BUTTON")){
+    e.preventDefault(); togglePause();
+  }
+  else if(e.key==="ArrowUp"){e.preventDefault();tune(state.chIdx+1);}
   else if(e.key==="ArrowDown"){e.preventDefault();tune(state.chIdx-1);}
   else if(e.key==="Escape"){lockNote.hidden=true;if(pseudoFsOn())exitPseudoFs();}
   else if(/^[0-9]$/.test(e.key)){
@@ -1261,7 +1369,8 @@ function queueWarm(show,front){
 }
 function pumpWarm(){
   if(!warmOK()||document.hidden)return;
-  var mainBusy=mainBuffering||(video.readyState<3&&!video.paused&&!(state.show&&state.show.yt));
+  var mainBusy=mainBuffering||(video.readyState<3&&!video.paused&&!(state.show&&state.show.yt))
+    ||(!!(state.show&&state.show.yt)&&ytPlayerState!==1&&!state.paused);
   while(warmActive<4&&warmQueue.length){
     /* While the channel you're watching is still loading, only the
        priority channels (CH 8 Sci-Fi, CH 16 Chess, CH 6 Western —
@@ -1286,7 +1395,7 @@ function pumpWarm(){
         v.removeAttribute("src"); if(v.load)v.load();
         pumpWarm();
       }
-      warmEls[show.url]=finish; /* flipping to this show aborts its warm fetch */
+      warmEls[show.url]=function(){ delete warmed[show.url]; finish(); };
       v.addEventListener("error",function(){delete warmed[show.url];finish();});
       if([8,16,6].indexOf(show.ch.num)>=0){
         /* Priority channels get the deep warm: actually start the current film
@@ -1310,6 +1419,12 @@ function pumpWarm(){
       }
     })(show);
   }
+}
+/* Stop every background warm fetch right now (a flip needs the
+   bandwidth). Aborted shows lose their "warmed" mark so they can be
+   warmed again later; queued shows stay queued for after the flip. */
+function abortAllWarm(){
+  Object.keys(warmEls).forEach(function(u){ if(warmEls[u])warmEls[u](); });
 }
 var lastSciFiPoster="";
 function warmCurrentShows(){
