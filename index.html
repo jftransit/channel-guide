@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>Channel Guide</title>
+<link rel="preconnect" href="https://archive.org">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@500;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -67,7 +68,6 @@
   .ch-badge{font-family:"IBM Plex Mono",monospace;font-weight:700;background:var(--guide3);border:1px solid var(--line);
     padding:3px 9px;border-radius:7px;font-size:13.5px}
   .mode{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--yellow)}
-  .mode.vod{color:#7ee2a8}
   .nowbar h1{font-size:25px;line-height:1.15;margin:9px 0 4px;font-weight:900}
   .meta{color:var(--dim);font-size:13.5px;font-weight:600}
   .desc{color:#d6ddff;font-size:14.5px;line-height:1.5;margin:8px 0 0}
@@ -79,13 +79,11 @@
 
   /* remote */
   .remote{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .rbtn{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 14px;font-weight:800;font-size:14px;
+  .rbtn{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 16px;min-height:48px;font-weight:800;font-size:14px;
     display:inline-flex;align-items:center;gap:7px}
   .rbtn:hover{background:var(--guide2)}
   .rbtn.primary{background:var(--yellow);color:#14173d;border-color:var(--yellow)}
   .rbtn[hidden]{display:none}
-  input[type=range]{flex:1;min-width:120px;accent-color:var(--yellow);height:36px}
-  input[type=range][hidden]{display:none}
 
   /* guide */
   .guide-shell{background:linear-gradient(180deg,var(--guide2),var(--guide));border:1px solid var(--line);
@@ -102,6 +100,9 @@
     font-size:12px;font-weight:700;color:#cdd8ff;white-space:nowrap}
   .ruler i{position:absolute;top:22px;width:1px;height:12px;background:var(--line)}
   .rows{position:relative}
+  .section-head{padding:10px 14px 8px;font-size:13px;font-weight:900;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--yellow);background:rgba(0,0,0,.28);
+    border-bottom:1px solid rgba(150,170,255,.18)}
   .row{display:flex;min-height:66px;border-bottom:1px solid rgba(150,170,255,.18)}
   .row:last-child{border-bottom:0}
   .row.tuned{background:rgba(255,210,31,.09)}
@@ -121,6 +122,8 @@
   .prog.edge.onair{background:linear-gradient(rgba(255,210,31,.22),rgba(255,210,31,.22)),#122c85}
   .prog.onair{background:rgba(255,210,31,.18);border-color:var(--yellow)}
   .prog.onair .pt{color:var(--yellow)}
+  .prog.future{opacity:.78}
+  .prog.future .pm{color:#cdd8ff;font-weight:700}
   .prog.tuned-prog{box-shadow:inset 0 0 0 2px var(--yellow)}
 
   /* browse */
@@ -138,17 +141,19 @@
   .card .cm{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--dim)}
   .card .cd{font-size:13px;color:#c3cdf5;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .card .play{margin-top:auto;font-size:12.5px;font-weight:800;color:var(--yellow);letter-spacing:.04em}
+  .card .play.locked{color:var(--dim)}
   .empty{color:var(--dim);padding:22px 4px;font-weight:600}
   footer{margin-top:30px;color:var(--faint);font-size:13px;line-height:1.6;border-top:1px solid var(--line);padding-top:16px}
 
-  /* info sheet */
-  .sheet-back{position:fixed;inset:0;background:rgba(3,5,20,.7);display:none;place-items:end center;z-index:50;padding:14px;
-    padding-bottom:max(14px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-  .sheet-back.show{display:grid}
-  .sheet{background:#0d1638;border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;padding:20px}
-  .sheet h3{margin:6px 0 4px;font-size:23px;font-weight:900;line-height:1.15}
-  .sheet .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
-  .sheet .close{float:right;font-size:20px;line-height:1;padding:8px 10px;color:var(--dim)}
+  /* plain lock note — no popup, just a line at the bottom */
+  .lock-note{position:fixed;left:50%;transform:translateX(-50%);z-index:50;width:min(560px,calc(100% - 24px));
+    bottom:max(14px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    background:#0d1638;border:1px solid var(--yellow);border-radius:13px;padding:13px 15px;
+    font-size:14.5px;font-weight:700;line-height:1.45;box-shadow:0 14px 40px rgba(0,0,0,.55);
+    display:flex;align-items:center;gap:12px}
+  .lock-note[hidden]{display:none}
+  .lock-note button{flex:0 0 auto;background:var(--yellow);color:#14173d;font-weight:800;
+    border-radius:9px;padding:10px 13px;font-size:13.5px}
 
   /* mobile remote bar */
   .mobile-remote{display:none}
@@ -160,6 +165,7 @@
     .desc{display:none}
     .upnext{display:none}
     .remote{display:flex}
+    .remote .rbtn{flex:1 1 auto;justify-content:center}
     .ruler{margin-left:104px}
     .chcell{width:104px;flex-basis:104px;padding:8px 9px}
     .chcell .num{font-size:16px}
@@ -179,7 +185,7 @@
 <div class="wrap">
   <header class="mast">
     <div class="logo"><span class="box">TV</span><span class="word">CHANNEL <span>GUIDE</span></span></div>
-    <div class="tag">Eleven channels of classic film &amp; TV. It&rsquo;s always on.</div>
+    <div class="tag">Thirteen channels of classic film &amp; TV. It&rsquo;s always on.</div>
     <div class="clock"><div class="t"><span class="live-dot" aria-hidden="true"></span><span id="clock">--:--</span></div><div class="d" id="dateline"></div></div>
   </header>
 
@@ -218,7 +224,6 @@
         <button class="rbtn primary" id="playBtn" type="button">⏸ Pause</button>
         <button class="rbtn" id="muteBtn" type="button">🔊 Sound on</button>
         <button class="rbtn" id="liveBtn" type="button" hidden>● Jump to live</button>
-        <input type="range" id="seek" min="0" max="1000" value="0" hidden aria-label="Seek">
         <button class="rbtn" id="fsBtn" type="button">⛶ Full screen</button>
       </div>
     </section>
@@ -226,7 +231,7 @@
     <section class="guide-shell" id="guide" aria-label="Channel guide">
       <div class="guide-head">
         <h2>Channel Guide</h2>
-        <span class="hint">Tap a channel to flip to it · tap a show for details</span>
+        <span class="hint">Tap a channel to watch what&rsquo;s on now · 🔒 shows start at their time</span>
         <span class="spacer"></span>
         <button class="winbtn" data-zoom="60" type="button">1H</button>
         <button class="winbtn" data-zoom="120" type="button">2H</button>
@@ -245,34 +250,21 @@
         <h2>Every show in the lineup</h2>
         <div class="sub" id="browseSub"></div>
       </div>
-      <input class="search" id="search" type="search" placeholder="Search titles… e.g. tennis, wrestling, robot, Popeye" aria-label="Search shows">
+      <input class="search" id="search" type="search" placeholder="Search titles… e.g. fish, storybook, tennis, Popeye" aria-label="Search shows">
     </div>
     <div class="cards" id="cards"></div>
     <div class="empty" id="emptyMsg" hidden>Nothing on any channel matches that. Try “Popeye”, “Wayne” or “subway”.</div>
   </section>
 
   <footer>
-    Classic movies, cartoons, newsreels and classroom films — including vintage tennis on CH 10,
-    old-school wrestling on CH 11, and robots-and-haunted-houses horror for the night shift on CH 12.
-    Channels run on a daily loop anchored to your local clock,
-    so you join every show in progress, just like real TV. Prefer to start from the beginning?
-    Tap any show in the guide or the list above and choose “Watch from start”.
+    Classic movies, cartoons, newsreels and classroom films — vintage tennis on CH 10,
+    old-school wrestling on CH 11, night-shift horror on CH 12, storybook animal friends on CH 13,
+    and silly under-the-sea toons on CH 14. Like real TV, you join every show in progress —
+    and a show with a 🔒 can&rsquo;t be watched early. It plays when its time comes.
   </footer>
 </div>
 
-<div class="sheet-back" id="sheetBack" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-  <div class="sheet">
-    <button class="close" id="sheetClose" type="button" aria-label="Close">✕</button>
-    <span class="ch-badge" id="sheetBadge"></span>
-    <h3 id="sheetTitle"></h3>
-    <div class="meta" id="sheetMeta"></div>
-    <p class="desc" id="sheetDesc" style="display:block"></p>
-    <div class="actions">
-      <button class="rbtn primary" id="sheetWatch" type="button">▶ Watch from start</button>
-      <button class="rbtn" id="sheetTune" type="button">Flip to channel</button>
-    </div>
-  </div>
-</div>
+<div class="lock-note" id="lockNote" hidden role="status"><span id="lockText"></span><button type="button" id="lockFlip"></button></div>
 
 <nav class="mobile-remote" aria-label="Remote control">
   <button type="button" id="mChDown">CH −</button>
@@ -382,6 +374,32 @@ var CHANNELS = [
   ["Tormented",1960,"tormented","tormented_512kb.mp4",4571,"A jazz musician lets his ex fall from a lighthouse, then her ghost starts showing up everywhere. Shot on a shoestring, genuinely eerie."],
   ["Manos: The Hands of Fate",1966,"ManosTheHandsofFate","Manos-TheHandsofFate_512kb.mp4",4123,"A lost family, a backwoods shack, Torgo the caretaker, and The Master who worships Manos. You have been warned."],
   ["The Screaming Skull",1958,"TheScreamingSkull","TheScreamingSkull.mp4",4041,"A widower remarries and moves back into the house he shared with his first wife. Her ghost may still be hanging around."]
+ ]},
+ {num:13, call:"STORY", name:"Storybook Friends", shows:[
+  ["Molly Moo-Cow and the Butterflies",1935,"Molly_MooCow_and_the_Butterflies_1935","Molly_MooCow_and_the_Butterflies_1935_512kb.mp4",462,"Gentle Molly Moo-Cow chases butterflies through the meadow in this sweet color cartoon."],
+  ["Parrotville Post Office",1935,"parrotville-post-office-1935","Parrotville Post Office (1935).ia.mp4",446,"The parrots of Parrotville run the post office — and everything that can go wrong with the mail does."],
+  ["Old Mother Hubbard",1935,"OldMotherHubbardUBIwerksComiColor","Old Mother Hubbard-UB Iwerks ComiColor.mp4",487,"Mother Hubbard goes to the cupboard to fetch her poor dog a bone. The nursery rhyme, in color."],
+  ["Puss in Boots",1934,"PussInBoots1934","Puss in Boots (1934).mp4",434,"The clever cat in boots talks his master into a fortune, storybook style."],
+  ["The Valiant Tailor",1934,"TheValiantTailor","1934TheValiantTailor_512kb.mp4",489,"A little tailor who swatted seven flies at once talks his way into fighting giants."],
+  ["Spinning Mice",1935,"spinning-mice-1935","Spinning Mice (1935).ia.mp4",450,"A pair of mice spin themselves silly in this musical color cartoon."],
+  ["Little Lamby",1937,"little-lamby-1937","Little Lamby (1937).mp4",478,"A little lamb who won't stay with the flock learns his lesson the hard way."],
+  ["Hunky and Spunky",1938,"hunky-and-spunky","Hunky and Spunky (1938).mp4",531,"A mother donkey and her foal cross the desert, dodging trouble together."],
+  ["Greedy Humpty Dumpty",1936,"greedy-humpty-dumpty-1936","Greedy Humpty Dumpty (1936).mp4",467,"Humpty Dumpty gets greedy at the king's table — and you know how that ends."],
+  ["Balloon Land",1935,"BalloonLand","BalloonLand_1935.mp4",402,"A boy visits a land where everyone and everything is made of balloons."],
+  ["The Parrotville Fire Department",1934,"the-parrotville-fire-department-1934","The Parrotville Fire Department (1934).ia.mp4",394,"Parrotville's feathered fire brigade races to the rescue."],
+  ["Molly Moo-Cow and Rip Van Winkle",1935,"molly-moo-cow-and-rip-van-winkle-1935","Molly Moo-Cow and Rip Van Winkle (1935).mp4",449,"Molly Moo-Cow meets Rip Van Winkle, the man who slept for twenty years."]
+ ]},
+ {num:14, call:"SEA", name:"Under the Sea Toons", shows:[
+  ["Educated Fish",1937,"EducatedFish-1937","CC-Educated_Fish-512K_512kb.mp4",453,"A little fish skips fish school and learns why class matters — under the sea."],
+  ["Small Fry",1939,"small-fry-1939","Small Fry (1939).mp4",479,"The littlest fish in the pond dreams of swimming with the big fish."],
+  ["Jolly Fish",1932,"Jolly_Fish_1932","Tom_and_Jerry_Jolly_Fish_1932_512kb.mp4",310,"Two pals go fishing and end up in a musical undersea adventure."],
+  ["Popeye the Sailor Meets Sindbad the Sailor",1936,"Popeye_meetsSinbadtheSailor","Popeye_meetsSinbadtheSailor_512kb.mp4",966,"Popeye sails to Sindbad's island to rescue Olive Oyl from the sailor who never loses."],
+  ["The Haunted Ship",1930,"the-haunted-ship_1930","the-haunted-ship_1930.ia.mp4",458,"A crew of cartoon animals boards a spooky ship full of ghosts."],
+  ["Molly Moo-Cow and Robinson Crusoe",1935,"MollyMooCowAndRobinsonCrusoe","Molly_Moo_Cow_and_Robinson_Crusoe_512kb.mp4",432,"Molly Moo-Cow is shipwrecked on a desert island, Robinson Crusoe style."],
+  ["Peeping Penguins",1937,"Peeping_Penguins_1937","Peeping_Penguins_1937_512kb.mp4",440,"Two curious baby penguins waddle off on an adventure."],
+  ["Hawaiian Birds",1936,"hawaiian-birds-1936","Hawaiian Birds (1936).mp4",535,"Birds of paradise sing and dance on a tropical island — until trouble flies in."],
+  ["The Playful Polar Bears",1938,"ThePlayfulPolarBears-1938","CC-The_Playful_Polar_Bears-512K_512kb.mp4",476,"Polar bear cubs play on the ice while their mother keeps watch."],
+  ["Fiddlesticks",1930,"Fiddlesticks1930UbIwerks","Fiddlesticks 1930  Ub Iwerks.mp4",371,"Flip the Frog puts on a musical show with his pond pals."]
  ]}
 ];
 
@@ -394,9 +412,9 @@ CHANNELS.forEach(function(ch){
 });
 
 var video=document.getElementById("video");
-var state={chIdx:0, lastIdx:0, mode:"live", show:null, progStart:0, progEnd:0, paused:false, behindLive:false};
+var state={chIdx:0, lastIdx:0, show:null, progStart:0, progEnd:0, paused:false, behindLive:false};
 var guideOffsetMin=0; /* minutes ahead of now the guide window starts; never negative — no past listings */
-var guideWindowMin=window.innerWidth<=640?90:120;
+var guideWindowMin=60; /* 1-hour guide by default: bigger, readable tap targets */
 
 function fmtTime(d){var h=d.getHours(),m=d.getMinutes(),ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+(m<10?"0":"")+m+" "+ap;}
 function fmtDur(sec){var m=Math.round(sec/60);if(m<60)return m+" min";return Math.floor(m/60)+"h "+(m%60? (m%60)+"m":"").trim();}
@@ -446,8 +464,8 @@ function showBug(text){
 
 /* ---------- tuning ---------- */
 var tuningEl=document.getElementById("tuning"), errBox=document.getElementById("errBox");
-function loadShow(show, offsetSec, mode, progStart, progEnd){
-  state.show=show; state.mode=mode; state.progStart=progStart; state.progEnd=progEnd;
+function loadShow(show, offsetSec, progStart, progEnd){
+  state.show=show; state.progStart=progStart; state.progEnd=progEnd;
   state.paused=false; state.behindLive=false;
   errBox.classList.remove("show");
   tuningEl.classList.add("show");
@@ -469,17 +487,33 @@ function tune(idx, opts){
   var now=Date.now()/1000, prog=programAt(ch, now);
   if(!opts.quiet){ staticBurst(); showBug("CH "+ch.num+" · "+ch.call);
     if(window.innerWidth<=980)document.getElementById("screen").scrollIntoView({behavior:"smooth",block:"start"}); }
-  loadShow(prog.show, prog.offset, "live", prog.start, prog.end);
+  loadShow(prog.show, prog.offset, prog.start, prog.end);
 }
-function watchFromStart(show){
-  var chIdx=CHANNELS.indexOf(show.ch);
-  if(chIdx!==state.chIdx) state.lastIdx=state.chIdx;
-  state.chIdx=chIdx;
-  staticBurst(); showBug("CH "+show.ch.num+" · "+show.ch.call);
-  var now=Date.now()/1000;
-  loadShow(show, 0, "vod", now, now+show.dur);
-  document.getElementById("screen").scrollIntoView({behavior:"smooth",block:"start"});
+/* When does this show air? Returns its current slot if it's on now,
+   otherwise its next start. A show that isn't on yet is locked:
+   nothing in this page can start it early. */
+function airingFor(show, now){
+  var ch=show.ch, cum=0, i;
+  for(i=0;i<ch.shows.length;i++){ if(ch.shows[i]===show)break; cum+=ch.shows[i].dur; }
+  var dayStart=new Date(now*1000); dayStart.setHours(0,0,0,0);
+  var base=dayStart.getTime()/1000+cum;
+  var start=base+Math.floor((now-base)/ch.total)*ch.total;
+  if(now>=start+show.dur) start+=ch.total;
+  return {start:start, end:start+show.dur, onair:now>=start&&now<start+show.dur};
 }
+var lockNote=document.getElementById("lockNote"), lockTimer=null, lockChIdx=0;
+function showLockNote(show, start){
+  document.getElementById("lockText").textContent=
+    "🔒 "+show.title+" isn't on yet — it starts at "+fmtTime(new Date(start*1000))+" on CH "+show.ch.num+".";
+  lockChIdx=CHANNELS.indexOf(show.ch);
+  document.getElementById("lockFlip").textContent="Watch CH "+show.ch.num+" now";
+  lockNote.hidden=false;
+  clearTimeout(lockTimer);
+  lockTimer=setTimeout(function(){lockNote.hidden=true;},7000);
+}
+document.getElementById("lockFlip").addEventListener("click",function(){
+  lockNote.hidden=true; tune(lockChIdx);
+});
 video.addEventListener("canplay",function(){tuningEl.classList.remove("show");});
 video.addEventListener("playing",function(){tuningEl.classList.remove("show");state.paused=false;syncControls();});
 video.addEventListener("pause",function(){state.paused=true;syncControls();});
@@ -489,28 +523,21 @@ video.addEventListener("error",function(){
   document.getElementById("errText").textContent="CH "+CHANNELS[state.chIdx].num+" didn't come in. Try again, or flip to the next channel.";
   errBox.classList.add("show");
 },true);
-video.addEventListener("ended",function(){
-  if(state.mode==="live"){ tune(state.chIdx,{quiet:true}); }
-  else{
-    var ch=CHANNELS[state.chIdx], i=ch.shows.indexOf(state.show);
-    watchFromStart(ch.shows[(i+1)%ch.shows.length]);
-  }
-});
+video.addEventListener("ended",function(){ tune(state.chIdx,{quiet:true}); });
 
 /* ---------- now bar ---------- */
 function updateNowBar(){
   var ch=CHANNELS[state.chIdx], s=state.show; if(!s)return;
   document.getElementById("chBadge").textContent="CH "+ch.num+" · "+ch.call+" — "+ch.name;
   var mb=document.getElementById("modeBadge");
-  if(state.mode==="live"){ mb.textContent=state.behindLive?"❚❚ PAUSED — BEHIND LIVE":"● LIVE — JOINED IN PROGRESS"; mb.className="mode"; }
-  else{ mb.textContent="▶ ON DEMAND — FROM THE START"; mb.className="mode vod"; }
+  mb.textContent=state.behindLive?"❚❚ PAUSED — BEHIND LIVE":"● LIVE — JOINED IN PROGRESS"; mb.className="mode";
   document.getElementById("nowTitle").textContent=s.title;
   document.getElementById("nowMeta").textContent=s.year+" · "+fmtDur(s.dur)+" · "+ch.name;
   document.getElementById("nowDesc").textContent=s.desc;
   document.getElementById("tStart").textContent=fmtTime(new Date(state.progStart*1000));
   document.getElementById("tEnd").textContent="Ends "+fmtTime(new Date(state.progEnd*1000));
   /* up next on this channel */
-  var prog=programAt(ch, state.mode==="live"?state.progEnd+1:Date.now()/1000);
+  var prog=programAt(ch, state.progEnd+1);
   var names=[], cur=prog;
   for(var i=0;i<3;i++){
     names.push("<b>"+esc(cur.show.title)+"</b> "+fmtTime(new Date(cur.start*1000)));
@@ -523,15 +550,13 @@ function updateNowBar(){
 function tickProgress(){
   if(!state.show)return;
   var now=Date.now()/1000, pct, left;
-  if(state.mode==="live" && !state.behindLive){
+  if(!state.behindLive){
     pct=(now-state.progStart)/(state.progEnd-state.progStart)*100;
     left=state.progEnd-now;
     if(left<=0){ tune(state.chIdx,{quiet:true}); return; }
   }else{
     var t=video.currentTime||0;
     pct=t/state.show.dur*100; left=state.show.dur-t;
-    var seek=document.getElementById("seek");
-    if(document.activeElement!==seek) seek.value=Math.round(pct*10);
   }
   document.getElementById("progFill").style.width=Math.max(0,Math.min(100,pct))+"%";
   document.getElementById("tLeft").textContent=left>90?Math.round(left/60)+" min left":Math.max(0,Math.round(left))+" sec left";
@@ -556,9 +581,21 @@ function renderGuide(){
     rh+='<span style="left:'+left+'%">'+fmtTime(new Date(t*1000))+'</span><i style="left:'+left+'%"></i>';
   }
   rulerEl.innerHTML=rh;
-  /* rows */
+  /* rows, grouped into plain sections. Channel numbers stay as they are;
+     only the guide order is grouped, so flipping works the same. */
+  var SECTIONS=[
+    ["Kids",[2,13,14]],
+    ["Movies",[3,5,6,7]],
+    ["Horror",[4,12]],
+    ["Sports",[10,11]],
+    ["Americana & Trains",[8,9]]
+  ];
   var html="";
-  CHANNELS.forEach(function(ch,ci){
+  SECTIONS.forEach(function(sec){
+    html+='<div class="section-head">'+sec[0]+'</div>';
+    sec[1].forEach(function(num){
+    var ci=CHANNELS.findIndex(function(c){return c.num===num;});
+    var ch=CHANNELS[ci];
     html+='<div class="row'+(ci===state.chIdx?" tuned":"")+'">';
     html+='<button type="button" class="chcell" data-tune="'+ci+'" aria-label="Flip to channel '+ch.num+', '+esc(ch.name)+'">'
         +'<span class="num"><em>'+ch.num+'</em> '+ch.call+'</span><span class="nm">'+esc(ch.name)+'</span></button>';
@@ -574,7 +611,7 @@ function renderGuide(){
       var edge=p.start<winStart&&p.end>winStart;
       if(!edge&&((r-l)/100*trackW<30||(r>99&&r-l<4.5)))return;
       var onair=now>=p.start&&now<p.end;
-      var tunedProg=onair&&ci===state.chIdx&&state.mode==="live";
+      var tunedProg=onair&&ci===state.chIdx;
       /* Reserve real space for that minimum-width cell: shift the rest of
          the row right by the shortfall so no following title is covered. */
       var leftPx=2;
@@ -589,13 +626,14 @@ function renderGuide(){
         if(widthPx<28&&!edge)return;
         widthStyle=Math.max(28,Math.round(widthPx))+"px";
       }
-      html+='<button type="button" class="prog'+(edge?" edge":"")+(onair?" onair":"")+(tunedProg?" tuned-prog":"")+'" '
+      html+='<button type="button" class="prog'+(edge?" edge":"")+(onair?" onair":" future")+(tunedProg?" tuned-prog":"")+'" '
         +'style="left:calc('+l+'% + '+leftPx+'px);width:'+widthStyle+'" data-show="'+ci+':'+p.idx+'" data-start="'+p.start+'" data-end="'+p.end+'" '
-        +'aria-label="'+esc(p.show.title)+', '+fmtTime(new Date(p.start*1000))+' to '+fmtTime(new Date(p.end*1000))+' on channel '+ch.num+'">'
+        +'aria-label="'+esc(p.show.title)+' on channel '+ch.num+(onair?', on now, ends '+fmtTime(new Date(p.end*1000)):'. Not on yet, starts '+fmtTime(new Date(p.start*1000)))+'">'
         +'<span class="pt">'+esc(p.show.title)+'</span>'
-        +'<span class="pm">'+fmtTime(new Date(p.start*1000))+" · "+p.show.year+" · "+fmtDur(p.show.dur)+'</span></button>';
+        +'<span class="pm">'+(onair?"● ON NOW · ends "+fmtTime(new Date(p.end*1000)):"🔒 "+fmtTime(new Date(p.start*1000)))+'</span></button>';
     });
     html+='</div></div>';
+    });
   });
   rowsEl.innerHTML=html;
   document.getElementById("winNow").classList.toggle("on",guideOffsetMin===0);
@@ -609,33 +647,17 @@ rowsEl.addEventListener("click",function(e){
     var parts=prog.getAttribute("data-show").split(":");
     var ch=CHANNELS[+parts[0]], show=ch.shows[+parts[1]];
     var start=+prog.getAttribute("data-start"), end=+prog.getAttribute("data-end"), now=Date.now()/1000;
-    if(now>=start&&now<end&&+parts[0]!==state.chIdx){ tune(+parts[0]); return; }
-    openSheet(show,start,end);
+    if(now>=start&&now<end){
+      if(+parts[0]!==state.chIdx||state.behindLive) tune(+parts[0]);
+      else document.getElementById("screen").scrollIntoView({behavior:"smooth",block:"start"});
+      return;
+    }
+    showLockNote(show,start); /* not time yet — locked, no early playback */
   }
 });
 document.querySelectorAll("[data-zoom]").forEach(function(b){b.addEventListener("click",function(){guideWindowMin=+b.getAttribute("data-zoom");renderGuide();});});
 document.getElementById("winNext").addEventListener("click",function(){guideOffsetMin=Math.min(720,guideOffsetMin+Math.round(guideWindowMin/2));renderGuide();});
 document.getElementById("winNow").addEventListener("click",function(){guideOffsetMin=0;renderGuide();});
-
-/* ---------- info sheet ---------- */
-var sheetBack=document.getElementById("sheetBack"), sheetShow=null;
-function openSheet(show,start,end){
-  sheetShow=show;
-  document.getElementById("sheetBadge").textContent="CH "+show.ch.num+" · "+show.ch.call+" — "+show.ch.name;
-  document.getElementById("sheetTitle").textContent=show.title;
-  var when="";
-  if(start){ var now=Date.now()/1000;
-    when=(now>=start&&now<end?"On now · ends "+fmtTime(new Date(end*1000)):fmtTime(new Date(start*1000))+" – "+fmtTime(new Date(end*1000)))+" · ";
-  }
-  document.getElementById("sheetMeta").textContent=when+show.year+" · "+fmtDur(show.dur);
-  document.getElementById("sheetDesc").textContent=show.desc;
-  sheetBack.classList.add("show");
-}
-function closeSheet(){sheetBack.classList.remove("show");}
-document.getElementById("sheetClose").addEventListener("click",closeSheet);
-sheetBack.addEventListener("click",function(e){if(e.target===sheetBack)closeSheet();});
-document.getElementById("sheetWatch").addEventListener("click",function(){closeSheet();if(sheetShow)watchFromStart(sheetShow);});
-document.getElementById("sheetTune").addEventListener("click",function(){closeSheet();if(sheetShow)tune(CHANNELS.indexOf(sheetShow.ch));});
 
 /* ---------- controls ---------- */
 var soundCta=document.getElementById("soundCta");
@@ -647,12 +669,11 @@ function syncControls(){
   document.getElementById("muteBtn").textContent=muteLabel;
   document.getElementById("mMute").textContent=video.muted?"🔊 Sound":"🔇 Mute";
   soundCta.hidden=!video.muted||errBox.classList.contains("show");
-  document.getElementById("liveBtn").hidden=!(state.mode==="vod"||state.behindLive);
-  document.getElementById("seek").hidden=state.mode!=="vod";
+  document.getElementById("liveBtn").hidden=!state.behindLive;
 }
 function togglePlay(){
   if(video.paused){ var p=video.play(); if(p&&p.catch)p.catch(function(){}); }
-  else{ video.pause(); if(state.mode==="live"){state.behindLive=true;updateNowBar();} }
+  else{ video.pause(); state.behindLive=true; updateNowBar(); }
   setTimeout(syncControls,60);
 }
 function toggleMute(){ video.muted=!video.muted; if(!video.muted&&video.paused)togglePlay(); syncControls(); }
@@ -675,9 +696,6 @@ document.getElementById("fsBtn").addEventListener("click",function(){
   if(el.requestFullscreen)el.requestFullscreen().catch(function(){});
   else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
 });
-document.getElementById("seek").addEventListener("input",function(e){
-  if(state.show)video.currentTime=e.target.value/1000*state.show.dur;
-});
 video.addEventListener("click",togglePlay);
 var digitBuf="", digitTimer=null;
 document.addEventListener("keydown",function(e){
@@ -685,9 +703,9 @@ document.addEventListener("keydown",function(e){
   if(e.key==="ArrowUp"){e.preventDefault();tune(state.chIdx+1);}
   else if(e.key==="ArrowDown"){e.preventDefault();tune(state.chIdx-1);}
   else if(e.key===" "){e.preventDefault();togglePlay();}
-  else if(e.key==="Escape")closeSheet();
+  else if(e.key==="Escape")lockNote.hidden=true;
   else if(/^[0-9]$/.test(e.key)){
-    /* channels run 2-12: a leading 1 waits for a second digit */
+    /* channels run 2-14: a leading 1 waits for a second digit */
     digitBuf+=e.key; clearTimeout(digitTimer);
     var num=parseInt(digitBuf,10);
     var i=CHANNELS.findIndex(function(c){return c.num===num});
@@ -699,26 +717,32 @@ document.addEventListener("keydown",function(e){
 /* ---------- browse / search ---------- */
 var allShows=[];
 CHANNELS.forEach(function(ch){ch.shows.forEach(function(s){allShows.push(s);});});
-document.getElementById("browseSub").textContent=allShows.length+" programs across "+CHANNELS.length+" channels — tap one to watch it from the start.";
+document.getElementById("browseSub").textContent=allShows.length+" programs across "+CHANNELS.length+" channels — tap what's on now to watch. 🔒 shows play at their start time.";
 function renderCards(q){
   q=(q||"").toLowerCase().trim();
   var list=allShows.filter(function(s){
     return !q||(s.title+" "+s.year+" "+s.ch.name+" "+s.ch.call+" "+s.desc).toLowerCase().indexOf(q)>=0;
   });
+  var now=Date.now()/1000;
   document.getElementById("cards").innerHTML=list.map(function(s){
-    var ci=CHANNELS.indexOf(s.ch), si=s.ch.shows.indexOf(s);
+    var ci=CHANNELS.indexOf(s.ch), si=s.ch.shows.indexOf(s), air=airingFor(s,now);
     return '<button type="button" class="card" data-card="'+ci+':'+si+'">'
       +'<span class="cm">CH '+s.ch.num+" · "+s.ch.call+" · "+s.year+" · "+fmtDur(s.dur)+'</span>'
       +'<span class="ct">'+esc(s.title)+'</span>'
       +'<span class="cd">'+esc(s.desc)+'</span>'
-      +'<span class="play">▶ WATCH FROM START</span></button>';
+      +(air.onair
+        ? '<span class="play">● ON NOW — TAP TO WATCH</span>'
+        : '<span class="play locked">🔒 NOT ON YET — STARTS '+fmtTime(new Date(air.start*1000))+'</span>')
+      +'</button>';
   }).join("");
   document.getElementById("emptyMsg").hidden=list.length>0;
 }
 document.getElementById("cards").addEventListener("click",function(e){
   var card=e.target.closest("[data-card]"); if(!card)return;
   var p=card.getAttribute("data-card").split(":");
-  watchFromStart(CHANNELS[+p[0]].shows[+p[1]]);
+  var show=CHANNELS[+p[0]].shows[+p[1]], air=airingFor(show,Date.now()/1000);
+  if(air.onair) tune(+p[0]);            /* on now: flip and join in progress */
+  else showLockNote(show,air.start);    /* not time yet: locked */
 });
 document.getElementById("search").addEventListener("input",function(e){renderCards(e.target.value);});
 renderCards("");
@@ -732,6 +756,7 @@ function tickClock(){
 tickClock();
 setInterval(function(){tickClock();tickProgress();},1000);
 setInterval(renderGuide,30000);
+setInterval(function(){renderCards(document.getElementById("search").value);},60000);
 var resizeTimer=null;
 window.addEventListener("resize",function(){clearTimeout(resizeTimer);resizeTimer=setTimeout(renderGuide,200);});
 
