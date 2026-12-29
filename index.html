@@ -7,6 +7,8 @@
 <link rel="icon" href="data:," />
 <title>Channel Guide</title>
 <link rel="preconnect" href="https://archive.org">
+<link rel="preconnect" href="https://www.youtube-nocookie.com">
+<link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@500;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -49,8 +51,12 @@
     box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(150,170,255,.25)}
   .screen video{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}
   .screen canvas.static{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
-  .screen iframe.yt{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#000}
-  .screen iframe.yt.show{display:block}
+  /* The JF Transit player stays rendered (invisible) so it can warm up
+     muted in the background and be picture-ready the moment you flip
+     to it; display:none would stop it loading/playing. */
+  .screen iframe.yt{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;
+    background:#000;opacity:0;pointer-events:none;transition:opacity .18s}
+  .screen iframe.yt.show{opacity:1}
   .yt-shield{position:absolute;inset:0;display:none}
   .yt-shield.show{display:block}
   .bug{position:absolute;top:12px;right:14px;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:15px;
@@ -68,6 +74,7 @@
   .err.show{display:block}
   .err button{background:var(--yellow);color:#14173d;font-weight:800;border-radius:8px;padding:6px 12px;margin-top:8px;margin-right:8px}
 
+  .load-note{margin:7px 4px 0;text-align:center;color:var(--dim);font-size:11.5px;font-weight:500;line-height:1.35;opacity:.85}
   .nowbar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:12px}
   .nowbar .chanline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .ch-badge{font-family:"IBM Plex Mono",monospace;font-weight:700;background:var(--guide3);border:1px solid var(--line);
@@ -185,7 +192,7 @@
     <section class="tv-col" aria-label="TV player">
       <div class="screen" id="screen">
         <video id="video" playsinline muted preload="auto"></video>
-        <iframe class="yt" id="ytFrame" title="JF Transit" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <iframe class="yt" id="ytFrame" title="JF Transit" tabindex="-1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
         <div class="yt-shield" id="ytShield" aria-hidden="true"></div>
         <canvas class="static" id="staticFx" width="320" height="180" aria-hidden="true"></canvas>
         <div class="bug" id="bug">CH 2</div>
@@ -197,6 +204,7 @@
           <button type="button" id="errNext">Next channel</button>
         </div>
       </div>
+      <p class="load-note">First flip can take a few seconds — after that channels tune fast.</p>
 
       <div class="nowbar">
         <div class="chanline">
@@ -444,6 +452,95 @@ CHANNELS.forEach(function(ch){
 var video=document.getElementById("video");
 var state={chIdx:0, lastIdx:0, show:null, progStart:0, progEnd:0};
 
+/* ---------- JF Transit player: warmed early, kept ready ----------
+   A cold embed takes 12-27s to first picture (player page, scripts,
+   then the stream). So the player for whatever is on CH 18 right now
+   is loaded muted and invisible shortly after the page opens, allowed
+   to start playing, then paused — player, connection and first
+   segment stay warm without streaming in the background or making a
+   sound. Flipping to CH 18 then only seeks the ready player to the
+   live position and plays. Leaving CH 18 pauses/mutes it in place
+   instead of tearing it down, so flipping back is just as fast. When
+   the CH 18 show rolls over, the warm player is pointed at the new
+   show. Skipped on data-saver / slow connections (see warmOK). */
+var ytFrame=document.getElementById("ytFrame"), ytShield=document.getElementById("ytShield");
+var ytLoadedId=null, ytPlayerState=-1, ytPauseTimer=null, ytKnownTime=null, ytKnownAt=0;
+function ytEmbedSrc(show, offsetSec){
+  return "https://www.youtube-nocookie.com/embed/"+show.yt
+    +"?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1"
+    +"&iv_load_policy=3&enablejsapi=1&disablekb=1&fs=0&start="+Math.max(0,Math.floor(offsetSec||0));
+}
+function ytCommand(func,args){
+  if(ytFrame&&ytFrame.contentWindow)
+    ytFrame.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:args||""}),
+      "https://www.youtube-nocookie.com");
+}
+function ytListening(){
+  if(ytFrame&&ytFrame.contentWindow)
+    ytFrame.contentWindow.postMessage(JSON.stringify({event:"listening",id:"ytFrame",channel:"widget"}),
+      "https://www.youtube-nocookie.com");
+}
+function ytTuned(){ return !!(state.show&&state.show.yt&&ytLoadedId===state.show.yt); }
+function onYtState(s){
+  ytPlayerState=s;
+  if(s===1){ /* playing */
+    if(ytTuned()){
+      clearTimeout(ytPauseTimer);
+      ytFrame.classList.add("show");
+      document.getElementById("tuning").classList.remove("show");
+      ytCommand(video.muted?"mute":"unMute"); /* sound follows the remote, re-applied once actually playing */
+      /* If the warm start has drifted well behind live (slow load),
+         jump to where the channel actually is — once, not a chase. */
+      if(ytKnownTime!==null){
+        var liveAt=Date.now()/1000-state.progStart;
+        var at=ytKnownTime+(Date.now()-ytKnownAt)/1000;
+        if(liveAt-at>20) ytCommand("seekTo",[Math.floor(liveAt),true]);
+      }
+    }else{
+      /* Warming in the background: always silent, and pause shortly
+         after first picture so it isn't streaming unseen all day. */
+      ytCommand("mute");
+      clearTimeout(ytPauseTimer);
+      ytPauseTimer=setTimeout(function(){ if(!ytTuned()) ytCommand("pauseVideo"); },1500);
+    }
+  }
+}
+window.addEventListener("message",function(e){
+  if(e.origin!=="https://www.youtube-nocookie.com")return;
+  var data=e.data;
+  if(typeof data==="string"){ try{data=JSON.parse(data);}catch(err){return;} }
+  if(!data)return;
+  if(data.event==="onReady"||data.event==="initialDelivery") ytListening();
+  if(data.event==="onError"){
+    ytLoadedId=null; ytPlayerState=-1; /* let a retry load it fresh */
+    if(state.show&&state.show.yt){
+      document.getElementById("tuning").classList.remove("show");
+      document.getElementById("errText").textContent="CH 18 didn't come in. Try again, or flip to the next channel.";
+      errBox.classList.add("show"); syncControls();
+    }
+    return;
+  }
+  var info=data.info;
+  if(info&&typeof info==="object"&&typeof info.currentTime==="number"){
+    ytKnownTime=info.currentTime; ytKnownAt=Date.now();
+  }
+  if(data.event==="onStateChange"&&typeof info==="number") onYtState(info);
+  else if(info&&typeof info==="object"&&typeof info.playerState==="number"&&info.playerState!==ytPlayerState) onYtState(info.playerState);
+});
+function warmJF(){
+  if(document.hidden||!warmOK())return;
+  if(state.show&&state.show.yt)return; /* already watching it */
+  var ch=null;
+  CHANNELS.forEach(function(c){ if(c.num===18)ch=c; });
+  if(!ch)return;
+  var prog=programAt(ch,Date.now()/1000);
+  if(ytLoadedId===prog.show.yt)return; /* current show already warm/warming */
+  ytLoadedId=prog.show.yt; ytPlayerState=-1; ytKnownTime=null;
+  ytFrame.src=ytEmbedSrc(prog.show,prog.offset);
+  /* Its picture, too, so the flip shows something instantly. */
+  var img=new Image(); img.src=prog.show.poster;
+}
+
 function fmtTime(d){var h=d.getHours(),m=d.getMinutes(),ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+(m<10?"0":"")+m+" "+ap;}
 function fmtDur(sec){var m=Math.round(sec/60);if(m<60)return m+" min";return Math.floor(m/60)+"h "+(m%60? (m%60)+"m":"").trim();}
 function esc(s){return s.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});}
@@ -494,22 +591,54 @@ function loadShow(show, offsetSec, progStart, progEnd, useAlt){
      wasted fetching the beginning of the film. */
   video.poster=show.poster;
   var seekTo=Math.max(0, Math.min(offsetSec||0, show.dur-3));
-  var ytFrame=document.getElementById("ytFrame"), ytShield=document.getElementById("ytShield");
   if(show.yt){
     /* JF Transit: John's own videos, joined in progress like every
        other channel. No controls, and the shield eats taps so it
-       can't be paused or scrubbed. Sound via the remote. */
+       can't be paused or scrubbed. Sound via the remote. The player
+       is normally already warm (see warmJF): flipping just seeks the
+       ready player to the live position and plays, instead of paying
+       the 12-27s cold-embed cost. Only a flip in the first moments,
+       before warming finished, loads it here — and even then it
+       reuses the half-warmed player rather than starting over. */
     video.pause(); video.removeAttribute("src"); if(video.load)video.load();
-    clearInterval(watchdogTimer); clearTimeout(tuningTimer); tuningEl.classList.remove("show");
-    ytFrame.src="https://www.youtube-nocookie.com/embed/"+show.yt
-      +"?autoplay=1&mute="+(video.muted?1:0)+"&controls=0&rel=0&playsinline=1"
-      +"&modestbranding=1&iv_load_policy=3&enablejsapi=1&start="+Math.floor(seekTo);
-    ytFrame.classList.add("show"); ytShield.classList.add("show");
+    clearInterval(watchdogTimer); clearTimeout(ytPauseTimer);
+    if(ytLoadedId===show.yt){
+      ytCommand("seekTo",[Math.floor(seekTo),true]);
+      ytCommand("playVideo");
+      ytCommand(video.muted?"mute":"unMute");
+    }else{
+      ytLoadedId=show.yt; ytPlayerState=-1; ytKnownTime=null;
+      ytFrame.src=ytEmbedSrc(show,seekTo);
+    }
+    /* Warm player (playing/paused with a frame ready): show it now.
+       Still loading: keep it invisible so the show's picture (poster)
+       is what's on screen, and onYtState reveals the player the
+       moment it plays. The fallback reveals it regardless. */
+    if(ytPlayerState===1||ytPlayerState===2)ytFrame.classList.add("show");
+    else{
+      ytFrame.classList.remove("show");
+      setTimeout(function(){ if(token===tuneToken&&ytTuned())ytFrame.classList.add("show"); },5000);
+    }
+    ytShield.classList.add("show");
+    /* TUNING only if the picture actually takes a moment. */
+    clearTimeout(tuningTimer); tuningEl.classList.remove("show");
+    tuningTimer=setTimeout(function(){
+      if(token===tuneToken&&ytPlayerState!==1&&!errBox.classList.contains("show"))tuningEl.classList.add("show");
+    },700);
     updateNowBar(); renderGuide(); syncControls();
     if(!warmStarted){warmStarted=true;setTimeout(warmCurrentShows,800);}
     return;
   }
-  if(ytFrame.classList.contains("show")){ytFrame.classList.remove("show");ytShield.classList.remove("show");ytFrame.src="about:blank";}
+  if(ytFrame.classList.contains("show")){
+    /* Leaving CH 18: pause and silence it in place, keep it warm for
+       the flip back. If the pause lands before the player is ready,
+       onYtState pauses it as soon as it starts. */
+    ytFrame.classList.remove("show"); ytShield.classList.remove("show");
+    ytCommand("mute"); ytCommand("pauseVideo");
+  }
+  /* If this exact show is mid-warm in the background, stop that fetch
+     so it doesn't compete with the real one for the same bytes. */
+  if(warmEls[show.url])warmEls[show.url]();
   video.src=(useAlt?show.altUrl:show.url)+(seekTo>2?"#t="+Math.floor(seekTo):"");
   var p=video.play(); if(p&&p.catch)p.catch(function(){});
   function onMeta(){
@@ -698,10 +827,6 @@ function syncControls(){
   document.getElementById("muteBtn").textContent=video.muted?"🔊 Sound on":"🔇 Mute";
   soundCta.hidden=!video.muted||errBox.classList.contains("show");
 }
-function ytCommand(func){
-  var f=document.getElementById("ytFrame");
-  if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:""}),"*");
-}
 function toggleMute(){
   video.muted=!video.muted;
   if(state.show&&state.show.yt){
@@ -817,7 +942,7 @@ window.addEventListener("resize",function(){clearTimeout(resizeTimer);resizeTime
    the picture at the live position, which starts in a couple of
    seconds. Skipped on data-saver / slow connections, paused while the
    tab is hidden or the playing channel is buffering. */
-var warmed={}, warmQueue=[], warmActive=0, mainBuffering=false, warmStarted=false;
+var warmed={}, warmQueue=[], warmActive=0, warmEls={}, mainBuffering=false, warmStarted=false;
 function warmOK(){
   var c=navigator.connection;
   if(c&&(c.saveData||/2g|3g/.test(c.effectiveType||"")))return false;
@@ -829,47 +954,92 @@ function queueWarm(show,front){
 }
 function pumpWarm(){
   if(!warmOK()||document.hidden)return;
-  if(mainBuffering||(video.readyState<3&&!video.paused))return; /* never compete with what's playing */
+  var mainBusy=mainBuffering||(video.readyState<3&&!video.paused&&!(state.show&&state.show.yt));
   while(warmActive<4&&warmQueue.length){
-    var show=warmQueue.shift();
-    if(warmed[show.url])continue;
+    /* While the channel you're watching is still loading, only the
+       priority channel (CH 8 Sci-Fi, the slow flip) may warm, and
+       only one fetch at a time — warming never starves the picture. */
+    var pick=-1;
+    for(var i=0;i<warmQueue.length;i++){
+      if(warmed[warmQueue[i].url])continue;
+      if(mainBusy&&(warmQueue[i].ch.num!==8||warmActive>=1))continue;
+      pick=i; break;
+    }
+    if(pick<0)return;
+    var show=warmQueue.splice(pick,1)[0];
     warmed[show.url]=true; warmActive++;
     (function(show){
       var v=document.createElement("video"), done=false;
-      v.muted=true; v.playsInline=true; v.preload="metadata";
+      v.muted=true; v.playsInline=true;
       function finish(){
         if(done)return; done=true; warmActive--;
+        delete warmEls[show.url];
+        try{v.pause();}catch(e){}
         v.removeAttribute("src"); if(v.load)v.load();
         pumpWarm();
       }
-      v.addEventListener("loadedmetadata",finish);
+      warmEls[show.url]=finish; /* flipping to this show aborts its warm fetch */
       v.addEventListener("error",function(){delete warmed[show.url];finish();});
-      setTimeout(finish,60000);
-      v.src=show.url;
+      if(show.ch.num===8){
+        /* Sci-Fi gets the deep warm: actually start the current film
+           muted at its live position until it can play, so both the
+           ~3 MB index and the picture at the live spot are cached
+           before anyone flips there. Torn down as soon as it can
+           play — it never streams unseen. */
+        var air=airingFor(show,Date.now()/1000);
+        var off=air.onair?Math.max(0,Date.now()/1000-air.start):0;
+        v.preload="auto";
+        v.addEventListener("loadeddata",function(){setTimeout(finish,2500);});
+        v.addEventListener("canplay",finish);
+        setTimeout(finish,30000);
+        v.src=show.url+(off>2?"#t="+Math.floor(off):"");
+        var p=v.play(); if(p&&p.catch)p.catch(function(){});
+      }else{
+        v.preload="metadata";
+        v.addEventListener("loadedmetadata",finish);
+        setTimeout(finish,60000);
+        v.src=show.url;
+      }
     })(show);
   }
 }
+var lastSciFiPoster="";
 function warmCurrentShows(){
+  warmJF(); /* CH 18's player, kept ready alongside the film channels */
   var now=Date.now()/1000, list=[];
   CHANNELS.forEach(function(ch,i){
     if(i!==state.chIdx)list.push(programAt(ch,now).show);
   });
   list=list.filter(function(s){return s.url&&s.dur>=600;}); /* shorts already flip fast; only warm the slow ones */
-  /* Neighbors first (CH +/- flipping), then shortest index first so
-     the most channels are ready soonest. */
+  /* CH 8 Sci-Fi first — it was the borderline ~12s flip — then
+     neighbors (CH +/- flipping), then shortest index first so the
+     most channels are ready soonest. */
   var near={};
   [state.chIdx-1,state.chIdx+1].forEach(function(i){
     var ch=CHANNELS[((i%CHANNELS.length)+CHANNELS.length)%CHANNELS.length];
     near[programAt(ch,now).show.url]=true;
   });
   list.sort(function(a,b){
+    var pa=a.ch.num===8?0:1, pb=b.ch.num===8?0:1;
+    if(pa!==pb)return pa-pb;
     var na=near[a.url]?0:1, nb=near[b.url]?0:1;
     return na!==nb?na-nb:a.dur-b.dur;
   });
   list.forEach(function(s){queueWarm(s,false);});
+  /* Sci-Fi rollover: warm the next film before the current one ends,
+     and keep its picture ready so the flip shows something instantly. */
+  CHANNELS.forEach(function(ch){
+    if(ch.num!==8||ch===CHANNELS[state.chIdx])return;
+    var cur=programAt(ch,now);
+    if(cur.show.poster!==lastSciFiPoster){
+      lastSciFiPoster=cur.show.poster;
+      var img=new Image(); img.src=cur.show.poster;
+    }
+    if(cur.end-now<180)queueWarm(programAt(ch,cur.end+1).show,false);
+  });
   pumpWarm();
 }
-document.addEventListener("visibilitychange",function(){if(!document.hidden)pumpWarm();});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){warmJF();pumpWarm();}});
 setInterval(warmCurrentShows,60000); /* shows roll over; warm the new lineup */
 function preWarmFromEvent(e){
   var cell=e.target.closest&&(e.target.closest("[data-tune]")||e.target.closest("[data-show]")||e.target.closest("[data-card]"));
@@ -878,6 +1048,7 @@ function preWarmFromEvent(e){
   if(ci===null)ci=(cell.getAttribute("data-show")||cell.getAttribute("data-card")||"").split(":")[0];
   if(ci===""||ci===null)return;
   var s=programAt(CHANNELS[+ci],Date.now()/1000).show;
+  if(s.yt){warmJF();return;}
   if(s.url&&s.dur>=600){queueWarm(s,true);pumpWarm();}
 }
 rowsEl.addEventListener("pointerover",preWarmFromEvent);
@@ -888,7 +1059,11 @@ document.getElementById("cards").addEventListener("pointerdown",preWarmFromEvent
 tune(0,{quiet:true});
 showBug("CH 2 · TOON");
 syncControls();
+/* Warm CH 18's player and CH 8 Sci-Fi first, right after sign-on;
+   re-check CH 18 often so its warm player follows show rollovers. */
+setTimeout(warmJF,600);
 setTimeout(warmCurrentShows,300);
+setInterval(warmJF,15000);
 </script>
 </body>
 </html>
