@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="build" content="37" />
+<meta name="build" content="39" />
 <meta http-equiv="Cache-Control" content="no-cache" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta name="theme-color" content="#0a1e63" />
@@ -56,7 +56,14 @@
   .layout{display:grid;grid-template-columns:minmax(360px,5fr) 7fr;gap:16px;align-items:start}
 
   /* player */
-  .tv-col{position:sticky;top:12px}
+  /* Build 39: the remote sits directly under the picture, above
+     the info box, so CH+/CH-/Pause/Last/Sound/Volume/Full screen
+     are always reachable without scrolling — a long show title
+     can no longer push the controls below the fold. */
+  .tv-col{position:sticky;top:12px;display:flex;flex-direction:column}
+  .tv-col .screen-slot{order:1}
+  .tv-col .remote{order:2}
+  .tv-col .nowbar{order:3}
   .screen{position:absolute;inset:0;background:#000;border-radius:var(--radius);overflow:hidden;
     box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(150,170,255,.25)}
   .screen video{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}
@@ -64,7 +71,11 @@
   /* Poster slate: the show's picture fills the screen the instant you
      flip, like a channel slate, while the stream joins behind it.
      It fades out the moment the picture moves. */
-  .poster-fx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .25s;background:#000}
+  /* The slate itself is a color gradient, shown the instant a
+     flip/transition starts — joins and between-show joins never
+     sit on a black frame while the poster picture loads. */
+  .poster-fx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .25s;
+    background:radial-gradient(720px 360px at 50% 0%,rgba(96,165,250,.55),transparent 70%),linear-gradient(160deg,#12339b,#0a1e63 72%)}
   .poster-fx.show{opacity:1}
   /* Local-news slate: live streams have no poster picture, so while
      the stream joins (or silently rejoins) this city slate is what's
@@ -134,16 +145,22 @@
   .paused-note.show{display:block}
   .paused-note b{color:var(--yellow)}
 
-  .nowbar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:12px}
+  .nowbar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-top:12px}
   .nowbar .chanline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .ch-badge{font-family:"IBM Plex Mono",monospace;font-weight:800;background:var(--cat,#ffd21f);color:#0b1026;border:1px solid rgba(0,0,0,.35);
     padding:4px 10px;border-radius:7px;font-size:13.5px}
   .mode{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--yellow)}
-  .nowbar h1{font-size:25px;line-height:1.15;margin:9px 0 4px;font-weight:900}
-  .meta{color:var(--dim);font-size:13.5px;font-weight:600}
-  .desc{color:#d6ddff;font-size:14.5px;line-height:1.5;margin:8px 0 0}
-  .times{display:flex;justify-content:space-between;margin-top:10px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--dim)}
-  .upnext{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:13.5px;color:var(--dim);line-height:1.7}
+  /* Info box is clamped to a fixed, compact height no matter how
+     long the show title/description runs (CH 27's Belmont titles
+     used to push the remote off screen). */
+  .nowbar h1{font-size:23px;line-height:1.15;margin:8px 0 4px;font-weight:900;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .meta{color:var(--dim);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .desc{color:#d6ddff;font-size:14px;line-height:1.45;margin:7px 0 0;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .times{display:flex;justify-content:space-between;margin-top:8px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--dim)}
+  .upnext{margin-top:10px;border-top:1px dashed var(--line);padding-top:9px;font-size:13px;color:var(--dim);line-height:1.55;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .upnext b{color:var(--ink)}
 
   /* remote */
@@ -439,7 +456,111 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
 "use strict";
-/* Build 37 — CH 124 black intro + CH 90/91 duplicate fixes.
+/* Build 39 — duplicates, B&W, remote reach, black joins, credits.
+   Duplicates root cause: the same title sat in two channels'
+   rotations (Bosque/Kenai on CH 118+123, Coffee Run/Charge/
+   Agent 327/Wing It! on CH 6+66, Bonanza episodes on CH 73+80,
+   plus 11 more shared titles). Every title in the catalog is
+   now unique to one channel, so no two channels can ever play
+   or list the same program at the same time; the swap pool
+   already filtered titles airing elsewhere, and the generic
+   fallback pool now does too. Up-next and the guide next cell
+   never repeat the title in the picture or list a title twice
+   in a row (CH 52). CH 66 Animation Comedy Now is its own
+   rotation now (Caminandes 1-3 + Glass Half, CC BY, color);
+   CH 123 swaps Bosque/Kenai for Blackwater + Eufaula refuges;
+   CH 80 Classic TV is Beverly Hillbillies only, no Bonanza.
+   B&W swaps, all probed color + audible before listing:
+   CH 24 Baseball Classics drops the B&W Jackie Robinson Story
+   + Make Room for Daddy for 2022 color games (Taunton/Canton
+   vs Attleboro, CC); CH 62 SNAFU's faded B&W prints replaced
+   with color-print episodes (Coming!! Snafu, Gas, It's Murder
+   She Says, No Buddy Atoll, Infantry Blues);
+   CH 76 Classic Cinema: silent Our Hospitality/Immigrant/
+   Nosferatu + duplicate Middleton out, Technicolor Jungle
+   Book (1942) + Thief of Bagdad (1940) in beside Keaton;
+   CH 88 adds color Cisco Kid episodes, two Dick Tracy B&W
+   features out; CH 109 School Days: B&W classroom films out,
+   color classroom films in (Dating Do's and Don'ts,
+   What to Do on a Date, Shy Guy) beside color School Rules; CH 116 Nature drops B&W Yellowstone/
+   Insect Zoo/Service of Man duplicates for Yukon Flats +
+   Cabeza Prieta refuge films; CH 119 Zoo drops B&W Can
+   Animals Think for color Zoo Boo 2013; CH 120 Insects drops
+   B&W Ant City/Bee City/Goodbye Mrs. Ant, leaving the
+   color Spider Engineers/Butterfly Mystery/Black Widow
+   beside color Insects; CH 125 is Rock & Roll Live now —
+   color live concerts (Corvairs, Cactus Attack, School of
+   Rock, CC) instead of B&W 1950s features; CH 126 Classic
+   Sitcoms is color now (Lucy Show 1966-67 + final-season
+   Ozzie & Harriet, PD) instead of B&W Burns & Allen era;
+   CH 136 is En Español in color now: the silent films (Que
+   Viva México, Un Perro Andaluz), the English-narrated doc
+   and the B&W Spanish noir dubs are all out, replaced by
+   color Spanish-language government/NASA films (Peligro:
+   Motosierra, Un momento puede cambiar la vida, Seguridad
+   en las escaleras de huerta, Seguridad en los tractores,
+   Trabajadores adolescentes, NASA Marcos Berríos), pool
+   updated to match. Remote: controls sit
+   directly under the picture, above a clamped info box
+   (title/desc/up-next line-clamped), so long titles (CH 27)
+   can never push CH+/CH-/Pause/Last/Sound/Volume/Full screen
+   below the fold on desktop or phone. Black joins (CH 25/61):
+   the poster slate is a color gradient shown the instant a
+   flip or between-shows join starts, and the next show's
+   slate picture preloads before the join — never a black
+   frame. Credits/title-card landings (CH 4/33/88/125): head
+   trims now default past opening titles (60s features, 25s
+   episodes) and tail trims widened (features end 2-3 min
+   before the file), tuple fields 7/8 still override per show,
+   so join-in-progress lands in actual program content.
+   TUNING cap, silent swaps, live-only, future lock, sticky/
+   mini volume, Add to Home Screen, CH 135 JF cropped public
+   only, news CH 10-23 — all untouched; 135 channels,
+   21 sections, zero duplicate titles catalog-wide.
+   Build 38 — listing/picture mismatch root-cause fixes.
+   CH 29 Softball Now played Baseball Opening Day parade
+   footage under a softball listing: root cause was the shared
+   "ballfield" curated pool (Summer Baseball / Ottawa /
+   Opening Day x2) for SOFTNOW+SOFTCL+BALLCOL. Softball now
+   swaps only to actual softball, each channel its own short
+   title in rotation + pool, verified color + audible, CC:
+   CH 29 Mt. Pleasant Drillers Tryouts (2018, 318s, SAT ~9-10,
+   mean -32.3 dB, head 5s skips the soccer-ball station intro
+   straight to the diamond); CH 30 SDSU vs BYU highlights
+   (2009, 96s, SAT ~10-13, mean -18.2 dB, game from 0:00).
+   BALLCOL pool is college/summer games only (Opening Day
+   parade titles out). CH 90 Football Classics: B&W Ozzie &
+   Harriet: Football Hero and the 1952 Junior Rose Bowl are
+   OUT of the rotation (pool bar kept) — CH 90 is color
+   football footage only: BHS Highlights + Marauders vs
+   Woburn + Marblehead Magicians vs Concord-Carlisle
+   highlights (2022, 291s, SAT ~7-14, mean -23.4 dB, CC BY-NC,
+   head 8s skips the matchup graphic to live play; a silent
+   Magicians-vs-Beverly cut and a black-tail Alma cut were
+   probed and rejected). CH 90/91/92 rotations + pools remain
+   fully disjoint. Rename-on-swap is now unconditional: the
+   tuned guide row always names state.show (the backup-flag
+   condition is gone), now-bar + document/player title rename
+   in updateNowBar on every loadShow path (scheduled,
+   same-channel, cross-channel, embed reload), tapping the
+   playing show's listing never flips to its home channel,
+   and tickProgress self-heals any missed rename within 1s —
+   so CH 91's CRC swap (and every channel's swap) lists CRC
+   while CRC is in the picture. Pool purge: curated channels
+   never fall through to the generic cartoon shorts (empty
+   on-topic pool = quiet re-tune); Trains/JF swap only to
+   railroad films, Cine en Español only to its Spanish
+   shorts, Basketball Classics only to its basketball shorts,
+   Tennis (both) only to Finneytown HS Tennis Highlights
+   (2010, 428s, color, mean -16.5 dB, CC BY-NC-ND, added to
+   CH 96 rotation). Generic shorts remain only for feature
+   sections with no shorts of their own and as live-news
+   last resort after every other city, always renamed
+   honestly. TUNING cap, silent swaps, live-only, future
+   lock, sticky/mini volume, Add to Home Screen, CH 135 JF
+   cropped public only — all untouched; 135 channels,
+   21 sections, zero adjacent scheduled duplicates.
+   Build 37 — CH 124 black intro + CH 90/91 duplicate fixes.
    CH 124 Jazz & Swing: the black screen was St. Louis Blues
    starting at 0:00 as the same-channel swap (shortest title),
    opening on a ~7s black Library of Congress card plus title/
@@ -863,7 +984,7 @@
    seconds, then a silent swap.
    Bump this number (and the build meta tag) on every deploy so
    phones holding a stale cached copy can tell. */
-var BUILD=37;
+var BUILD=39;
 function isPhone(){
   return (window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)
     ||window.innerWidth<=980
@@ -910,7 +1031,6 @@ var CHANNELS = [
  {num:2, call:"TOON", name:"Retro Toons", shows:[
   ["Popeye for President",1956,"Popeye_forPresident","Popeye_forPresident_512kb.mp4",370,"Popeye and Bluto run for president, and Olive Oyl holds the deciding vote."],
   ["Betty Boop: Snow White",1933,"bb_snow_white","bb_snow_white_512kb.mp4",424,"The Fleischer classic with Cab Calloway singing “St. James Infirmary” — Koko the Clown steals the show."],
-  ["Superman: The Mechanical Monsters",1941,"superman_the_mechanical_monsters","superman_the_mechanical_monsters_512kb.mp4",615,"A mad scientist's robot army robs banks and museums. Fleischer Studios at its peak."],
   ["Popeye: Out to Punch",1956,"Popeye_Out_of_the_Punch_1956","Popeye_Out_To_Punch_1956_512kb.mp4",369,"Popeye and Bluto settle their rivalry the usual way — in the boxing ring, with Olive Oyl watching."],
   ["Popeye: Floor Flusher",1954,"Popeye_Floor_Flusher_1954","Popeye_Floor_Flusher_512kb.mp4",367,"Bluto the plumber sabotages Olive Oyl's pipes so he can play hero. Popeye has other ideas."],
   ["Betty Boop: Minnie the Moocher",1932,"bb_minnie_the_moocher","bb_minnie_the_moocher_512kb.mp4",466,"Betty runs away from home and meets Cab Calloway's ghost walrus in a haunted cave."],
@@ -919,12 +1039,10 @@ var CHANNELS = [
   ["Patriotic Popeye",1957,"popeye_patriotic_popeye","popeye_patriotic_popeye_512kb.mp4",363,"Popeye's nephews get their hands on July 4th fireworks. What could go wrong?"]
  ]},
  {num:3, call:"CINEMA", name:"Classic Cinema", shows:[
-  ["Our Hospitality",1923,"OurHospitality_29","OurHospitality_512kb.mp4",4390,"Buster Keaton inherits a Southern estate — and a family feud with the neighbors who keep inviting him to dinner. With a musical score."],
-  ["The Immigrant",1917,"the-immigrant-1917","The Immigrant (1917).mp4",1501,"Chaplin crosses the Atlantic in steerage, befriends a fellow immigrant, and tries to pay for a meal he cannot afford. With a musical score."],
-  ["Nosferatu",1922,"Nosferatu1922_58","Nosferatu-mid-3.mp4",5514,"Murnau's unauthorized Dracula — Max Schreck's Count Orlok still casts the longest shadow in horror."],
   ["The General",1926,"TheGeneral","The_General_512kb.mp4",4039,"Buster Keaton chases his stolen locomotive through Civil War Georgia. Arguably the greatest silent comedy ever made."],
   ["Sherlock Jr.",1924,"buster-keaton-sherlock-jr.-1924","Buster Keaton - Sherlock Jr. (1924).mp4",2640,"A projectionist dreams himself into the movie he's showing. Keaton's most inventive 45 minutes."],
-  ["The Middleton Family at the World's Fair",1939,"middleton_family_worlds_fair_1939","middleton_family_at_the_worlds_fair_1939_512kb.mp4",3284,"A Technicolor trip to the 1939 New York World's Fair, sponsored by Westinghouse — dishwashers and all."]
+  ["Jungle Book",1942,"JungleBook","Jungle_Book_512kb.mp4",6294,"Sabu as Mowgli in the Technicolor Jungle Book — tigers, treasure and a burning village. Public domain."],
+  ["The Thief of Bagdad",1940,"the.-thief.-of.-bagdad.-1940","The Thief Of Bagdad (1940)/mp4/The.Thief.Of.Bagdad.1940.mp4",6367,"A flying carpet, a genie and a mechanical horse in glorious Technicolor. Public domain."],
  ]},
  {num:4, call:"HORROR", name:"Creature Feature", shows:[
   ["A Bucket of Blood",1959,"ABucketofBlood","Bucket_1959_512kb.mp4",3928,"Roger Corman's beatnik horror-comedy: a busboy becomes a celebrated sculptor, and nobody asks what his statues are made of."],
@@ -975,10 +1093,10 @@ var CHANNELS = [
   ["Sabotage",1936,"Sabotage_1936","Sabotage_512kb.mp4",4555,"Hitchcock in London: a cinema owner is secretly a saboteur, and his wife begins to suspect the truth."],
   ["Sherlock Holmes: The Greystone Inscription",1954,"SherlockHolmes1954","Sherlock Holmes 16 The Case Of The Greystone Insription.mp4",1605,"Holmes and Watson decode an inscription that someone is willing to kill for."],
   ["Dick Tracy Meets Gruesome",1947,"dick_tracy_meets_gruesome","dick_tracy_meets_gruesome_512kb.mp4",3890,"Boris Karloff is Gruesome, armed with nerve gas that freezes people solid. Dick Tracy is on the case."],
-  ["Dick Tracy's Dilemma",1947,"dick_tracys_dilemma","dick_tracys_dilemma_512kb.mp4",3580,"A one-handed killer called the Claw is strangling his way through a fur-theft ring. Tracy is on it."],
-  ["Dick Tracy vs. Cueball",1946,"DickTracyvsCueball","Dick_Tracy_vs_Cueball_512kb.mp4",3743,"A bald, hulking killer is strangling people over stolen diamonds, and Tracy has to stop him."],
   ["Sherlock Holmes: The Winthrop Legend",1954,"SherlockHolmes1954","Sherlock Holmes 07 The Case Of The Winthrop Legend.mp4",1615,"A family legend, a haunted house, and Holmes unconvinced by ghosts."],
   ["Sherlock Holmes: Terror by Night",1946,"sherlockhomesterrorbynight","Sherlock HomesTerror by Night.M4V",3568,"A priceless diamond, a night train to Edinburgh, and a murderer on board. Rathbone and Bruce ride again."],
+  ["The Cisco Kid: Episode 3",1950,"TheCiscoKidpublicdomain","The_Cisco_Kid_s01e03.mp4",1502,"The Cisco Kid and Pancho ride in to save the town, in color. Public domain."],
+  ["The Cisco Kid: Episode 4",1950,"TheCiscoKidpublicdomain","The_Cisco_Kid_s01e04.mp4",1490,"The Cisco Kid and Pancho ride in to save the town, in color. Public domain."],
  ]},
  {num:10, call:"RETRO", name:"80s Computers", shows:[
   ["Computer Chronicles: Computer Games",1984,"Computer1984_4","Computer1984_4_512kb.mp4",1733,"The 1984 Computer Chronicles looks at computer games when they were brand new — in full color, straight from the arcade era."],
@@ -999,7 +1117,6 @@ var CHANNELS = [
   ["White Zombie",1932,"White_Zombie_ACM","White_Zombie_512kb.mp4",4006,"Bela Lugosi as Murder Legendre, turning the living into zombie labor in a Haitian sugar mill. The first zombie movie."],
   ["Manos: The Hands of Fate",1966,"ManosTheHandsofFate","Manos-TheHandsofFate_512kb.mp4",4123,"A lost family, a backwoods shack, Torgo the caretaker, and The Master who worships Manos. You have been warned."],
   ["The Screaming Skull",1958,"TheScreamingSkull1958","The-Screaming-Skull_512kb.mp4",4041,"A widower remarries and moves back into the house he shared with his first wife. Her ghost may still be hanging around."],
-  ["The Last Woman on Earth",1960,"LastWonanOnEarthColor","TheLastWomanOnEarth_512kb.mp4",3872,"After a mysterious event, three people may be the last alive on Earth. Roger Corman, in color."]
  ]},
  {num:13, call:"STORY", name:"Storybook Friends", shows:[
   ["Molly Moo-Cow and the Butterflies",1935,"Molly_MooCow_and_the_Butterflies_1935","Molly_MooCow_and_the_Butterflies_1935_512kb.mp4",462,"Gentle Molly Moo-Cow chases butterflies through the meadow in this sweet color cartoon."],
@@ -1019,7 +1136,6 @@ var CHANNELS = [
   ["Educated Fish",1937,"EducatedFish-1937","CC-Educated_Fish-512K_512kb.mp4",453,"A little fish skips fish school and learns why class matters — under the sea."],
   ["Small Fry",1939,"cc-small-fry-512-k-512kb","CC-Small_Fry-512K_512kb.mp4",479,"The littlest fish in the pond dreams of swimming with the big fish."],
   ["Jolly Fish",1932,"Jolly_Fish_1932","Tom_and_Jerry_Jolly_Fish_1932_512kb.mp4",310,"Two pals go fishing and end up in a musical undersea adventure."],
-  ["Popeye the Sailor Meets Sindbad the Sailor",1936,"Popeye_meetsSinbadtheSailor","Popeye_meetsSinbadtheSailor_512kb.mp4",966,"Popeye sails to Sindbad's island to rescue Olive Oyl from the sailor who never loses."],
   ["The Haunted Ship",1930,"the-haunted-ship_1930","the-haunted-ship_1930.ia.mp4",458,"A crew of cartoon animals boards a spooky ship full of ghosts."],
   ["Molly Moo-Cow and Robinson Crusoe",1935,"MollyMooCowAndRobinsonCrusoe","Molly_Moo_Cow_and_Robinson_Crusoe_512kb.mp4",432,"Molly Moo-Cow is shipwrecked on a desert island, Robinson Crusoe style."],
   ["Peeping Penguins",1937,"Peeping_Penguins_1937","Peeping_Penguins_1937_512kb.mp4",440,"Two curious baby penguins waddle off on an adventure."],
@@ -1029,10 +1145,8 @@ var CHANNELS = [
   ]},
  {num:15, call:"ROCKET", name:"Rockets & Space", shows:[
   ["Flight of Apollo 11: The Eagle Has Landed",1969,"flight_of_apollo_11","flight_of_apollo_11_512kb.mp4",1703,"NASA's own film of the first Moon landing — launch, the Eagle touching down, and splashdown, with the real radio calls."],
-  ["Apollo 8: Go for TLI",1969,"Apollo_8_-_Go_For_TLI","Apollo_8_-_Go_For_TLI_512kb.mp4",1302,"Borman, Lovell and Anders become the first humans to leave Earth orbit and circle the Moon on Christmas Eve 1968."],
   ["Apollo 13: Houston, We've Got a Problem",1972,"HoustonWeveGotAProblem","Apollo_13_Houston_We_Have_A_Problem_512kb.mp4",1692,"NASA's film of the near-fatal Apollo 13 mission and the ground crew that brought the astronauts home."],
   ["Apollo 9: Three to Make Ready",1969,"Apollo_9__Three_To_Make_Ready","Apollo_9_Three_To_Make_Ready_512kb.mp4",1025,"Testing the Lunar Module in Earth orbit — the dress rehearsal that made the Moon landing possible."],
-  ["Time of Apollo",1975,"gov.ntis.ava03129vnb1","ava03129vnb1_512kb.mp4",1709,"The whole Apollo story, from Kennedy's Moon speech to the final landings."],
   ["Mercury, Gemini & Apollo",1969,"MercurygeminiapolloOverview","Jsc1030rMercury_gemini_apolloOverview_512kb.mp4",766,"How America got to the Moon: Mercury capsules, Gemini spacewalks, then Apollo."],
   ["Space Shuttle Launches & Landings",2011,"SpaceShuttleLaunchAndLandingHighlights","SpaceShuttleLaunchAndLanding_720p.mp4",294,"Thirty years of shuttle liftoffs and runway landings in five loud minutes."]
  ]},
@@ -1062,20 +1176,19 @@ var CHANNELS = [
   ["A Late Night Visit to Pelham Parkway on the 5 Train",2026,"yt:1wi-IzIECa4","",638,"Late-night 5 train action at Pelham Parkway."],
   ["Riding WMATA From Downtown Largo to L'Enfant Plaza!",2026,"yt:9homOLwYzjI","",527,"A ride on Washington's Metro from Downtown Largo to L'Enfant Plaza."]
  ]},
- {num:19, call:"ESPAÑOL", name:"Cine en Español", shows:[
-  ["¡Que Viva México!",1931,"QuevivaMexico","Que.viva.Mexico_512kb.mp4",5082,"La película inconclusa de Eisenstein en México: agave, toros, fiesta y revolución. Cine mudo con música."],
-  ["Barbazul (versión en español)",1944,"1944-bluebeard-barbazul-edgar-g.-ulmer-ve","1944 - Bluebeard - Barbazul - Edgar G. Ulmer - VE.mp4",4299,"Un pintor de París esconde un secreto terrible. Suspenso clásico de Edgar G. Ulmer, en español."],
-  ["Lady Scarface (versión en español)",1941,"1941-lady-scarface-frank-woodruff-ve","1941 - Lady Scarface - Frank Woodruff - VE.mp4",3792,"Una ladrona de joyas y el detective que la persigue. Cine negro en español."],
-  ["Balas de papel (versión en español)",1941,"1941-paper-bullets-balas-de-papel-phil-rosen-ve","1941 - Paper Bullets - Balas de papel - Phil Rosen - VE.mp4",4079,"Una joven sale de prisión decidida a vengarse de los gánsteres que la inculparon. Cine negro clásico, en español."],
-  ["Un Perro Andaluz",1929,"UnChienAndalou_313","Luis_Bu_uel_Un_Chien_Andalou_Un_perro_andaluz_1929.mp4",986,"El cortometraje surrealista de Luis Buñuel y Salvador Dalí. Dieciséis minutos que cambiaron el cine."],
-  ["La Guerra Silenciosa: Colombia contra la Fiebre Amarilla",1945,"SilentWa1945","SilentWa1945_512kb.mp4",599,"Documental de 1945 sobre la lucha de Colombia contra la fiebre amarilla (narración en inglés)."],
-  ["Grito de Terror (versión en español)",1951,"1951-cry-danger-grito-de-terror-parrish-ve-version-en-espanol","1951 - Cry Danger - Grito de terror - Parrish - VE - Versión en Español.mp4",4738,"Un exconvicto sale de prisión buscando al hombre que lo inculpó. Cine negro clásico, en español."]
+ {num:19, call:"ESPAÑOL", name:"En Español", shows:[
+  ["Peligro: Motosierra",2008,"gov.wa.lni.v1295.2","gov.wa.lni.v1295.2_512kb.mp4",1667,"Seguridad con la motosierra, en español y en color. Película del gobierno de EE. UU."],
+  ["Un momento puede cambiar la vida",2007,"gov.wa.lni.v1230.2","gov.wa.lni.v1230.2_512kb.mp4",1028,"Un documental en español sobre seguridad en el trabajo, en color. Película del gobierno de EE. UU."],
+  ["Seguridad en las escaleras de huerta",2008,"gov.wa.lni.v1294.2","gov.wa.lni.v1294.2_512kb.mp4",1091,"Seguridad en las escaleras de la huerta, en español y en color. Película del gobierno de EE. UU."],
+  ["Seguridad en los tractores (Parte 8)",2010,"gov.wa.lni.v1400.2.8","gov.wa.lni.v1400.2.8_512kb.mp4",507,"Seguridad con tractores en el campo, en español y en color. Película del gobierno de EE. UU."],
+  ["Trabajadores adolescentes: trabajos reales, riesgos reales",2005,"gov.wa.lni.v1312.2","gov.wa.lni.v1312.2_512kb.mp4",825,"Jóvenes trabajadores y seguridad en el empleo, en español y en color. Película del gobierno de EE. UU."],
+  ["NASA: Marcos Berríos, candidato a astronauta",2021,"jsc2021m000284_nasa_astronaut_candidate_marcos_berrios-spanish-language","jsc2021m000284_NASA_Astronaut_Candidate_Marcos_Berrios - Spanish Language.ia.mp4",376,"El candidato a astronauta Marcos Berríos habla de su camino a la NASA, en español y en color."],
  ]},
  {num:20, call:"BASEBALL", name:"Baseball Classics", shows:[
-  ["The Jackie Robinson Story",1950,"Jackie_Robinson_Story_The","jrs_512kb.mp4",4609,"Jackie Robinson plays himself, from the Negro leagues to breaking baseball's color barrier with Brooklyn."],
-  ["Make Room for Daddy: The Little League",1955,"MakeRoomForDaddy-TheLittleLeague1955","Make_room_Little_league_09_20_55_512kb.mp4",1764,"Danny Thomas coaches Little League and learns the hard way that the parents are the real problem."],
   ["Summer Baseball League - Q30 Sports",2023,"q30ct-Summer_Baseball_League_Q30_Sports","Summer_Baseball_League_Q30_Sports.mp4",282,"Summer collegiate baseball in full color — the teams, the ballparks and the players, community television."],
-  ["Youth Baseball Opening Day 2007",2007,"DoubleACS_baseball","DoubleACS_baseball.mp4",1388,"Opening Day at the youth ballfield in color, community television (CC)."]
+  ["Youth Baseball Opening Day 2007",2007,"DoubleACS_baseball","DoubleACS_baseball.mp4",1388,"Opening Day at the youth ballfield in color, community television (CC)."],
+  ["Baseball: Taunton vs Attleboro",2022,"DoubleACS_Baseball0622","DoubleACS_Baseball0622.mp4",7757,"Modern high-school baseball in full color, produced by community television (CC)."],
+  ["Baseball: Canton vs Attleboro",2022,"DoubleACS_Baseball0422","DoubleACS_Baseball0422.mp4",6702,"Modern high-school baseball in full color, produced by community television (CC)."],
  ]},
  {num:21, call:"HOOPS", name:"Basketball Classics", shows:[
   ["Ozzie & Harriet: Basketball Players","Vintage","TheAdventuresOfOzzieAndHarriet-BasketballPlayersEp115","OzzieAndHarrietS1e15.mp4",1340,"Ozzie and the boys get serious about basketball — maybe a little too serious."],
@@ -1083,10 +1196,9 @@ var CHANNELS = [
   ["The Fabulous Harlem Globetrotters",1953,"03xx86EXvYoNTc2etsbFENuvcEqB3F","tmpqfo92_80.mp4",528,"Meadowlark Lemon and the 1953 Globetrotters put on their exhibition show — trick shots, comedy and all."]
  ]},
  {num:22, call:"FOOTBALL", name:"Football Classics", shows:[
-  ["Ozzie & Harriet: Football Hero",1955,"Football_Hero--Ozzie-Harriet","Football_Hero--Ozzie-Harriet.mp4",1249,"Ozzie relives his football glory days and the family has to live through it with him."],
-  ["1952 Junior Rose Bowl: Hartnell vs. Bacone",1952,"csalh_000034","csalh_000034_access.mp4",1770,"A thriller at the Rose Bowl that ended in a 20-20 tie, with the original broadcast sound."],
   ["BHS Varsity Football Highlights",2018,"snafuinfinityfootballHIGHSforWeek3-CL19","footballHIGHSforWeek3-CL19.mp4",539,"Belmont varsity football game highlights in color, community television."],
-  ["BHS Varsity Football: Marauders vs Woburn Highlights",2019,"snafuinfinityvsWOBURNhighs_2","vsWOBURNhighs_2.mp4",92,"Belmont Marauders vs Woburn Tanners game highlights under the lights, in color, community television."]
+  ["BHS Varsity Football: Marauders vs Woburn Highlights",2019,"snafuinfinityvsWOBURNhighs_2","vsWOBURNhighs_2.mp4",92,"Belmont Marauders vs Woburn Tanners game highlights under the lights, in color, community television."],
+  ["Football Highlights: Marblehead Magicians vs Concord-Carlisle",2022,"mhtvmav-Football_Highlights_MHS_vs_C.C._9-2-22","Football_Highlights_MHS_vs_C.C._9-2-22.mp4",291,"Marblehead Magicians vs Concord-Carlisle game highlights in full color, community television (CC).",8]
  ]},
  {num:23, call:"JAZZ", name:"Jazz & Swing", shows:[
   ["Hi De Ho",1947,"hi_de_ho","Hi-De-Ho_512kb.mp4",3809,"Cab Calloway plays himself in a nightclub tale of jealousy and gangsters, with the orchestra swinging throughout."],
@@ -1094,25 +1206,24 @@ var CHANNELS = [
   ["BisMan Little Big Band",2022,"PerformancesAndEvents2022-08-01-MandanBandshellPresentsBisManLittleBigBand","Performances_&_Events_2022-08-01_-_Mandan_Bandshell_presents_BisMan_Little_Big_Band.mp4",2677,"A little big band swings outdoors at the Mandan Bandshell, in full color (CC).",12],
   ["St. Louis Blues",1929,"st-louis-blues-1929","st-louis-blues-1929.ia.mp4",960,"Bessie Smith sings W.C. Handy's “St. Louis Blues” in her only film appearance.",55]
  ]},
- {num:24, call:"ROCK", name:"Rock & Roll Oldies", shows:[
-  ["Rock 'N Roll Revue",1955,"RocknRollRevue","RocknRollRevue_512kb.mp4",2232,"Nat King Cole, Duke Ellington, Dinah Washington, Lionel Hampton and more, live on stage at the Apollo in 1955."],
-  ["Rock Baby, Rock It",1957,"RockBabyRock","RockBabyRockIt1957.mp4",4042,"Dallas teenagers defend their rock and roll club from shady underworld types, with real rockabilly performances."],
-  ["Ozzie & Harriet: Ricky's Big Night",1957,"RickysBigNight","rickysbignight.mp4",1540,"Ricky Nelson steps up to the microphone — the episode that launched a rock and roll career."]
+ {num:24, call:"ROCK", name:"Rock & Roll Live", shows:[
+  ["Concert in the Park: The Corvairs",2018,"DoubleACS_CIP-Corvairs2018","DoubleACS_CIP-Corvairs2018.mp4",5185,"Oldies rock and roll live in the park, in full color, community television (CC)."],
+  ["Cactus Attack Concert",2015,"DoubleACS_CIP-CactusAttack2015","DoubleACS_CIP-CactusAttack2015.mp4",5347,"A full live rock concert in the park, in full color, community television (CC)."],
+  ["School of Rock Concert",2019,"DoubleACS_AAM-SchoolOfRock2019","DoubleACS_AAM-SchoolOfRock2019.mp4",2635,"Young rockers on stage live, in full color, community television (CC)."],
  ]},
  {num:25, call:"NATURE", name:"Nature & Animals", shows:[
   ["Birds of Prey",1938,"BirdsofP1938","BirdsofP1938_512kb.mp4",624,"Hawks, owls and eagles up close in this vintage nature film."],
   ["Animals in Modern Life",1937,"Animalsi1937","Animalsi1937_512kb.mp4",610,"How animals work, travel and live alongside people in the 1930s."],
-  ["Insect Zoo",1950,"insect_zoo","insect_zoo_512kb.mp4",570,"A trip through a zoo where the exhibits have six legs."],
-  ["Yellowstone",1936,"Yellowstone_","Yellowstone_512kb.mp4",3793,"Geysers, wildlife and canyon views on a vintage tour of Yellowstone."],
   ["Four Seasons of Yellowstone",1970,"gov.archives.arc.52645","gov.archives.arc.52645_512kb.mp4",1653,"Yellowstone through snow, spring runoff, summer and fall color. A U.S. government film."],
-  ["Animals in the Service of Man","Vintage","animals_in_the_service_of_man_1","animals_in_the_service_of_man_1_512kb.mp4",697,"Working animals — horses, dogs and more — and the jobs they do for people."]
+  ["Yukon Flats National Wildlife Refuge",2005,"gov.fws.aws.2.7","gov.fws.aws.2.7_512kb.mp4",551,"Alaska interior wetlands and the waterfowl that nest there, in color with narration. U.S. government film."],
+  ["Cabeza Prieta National Wildlife Refuge",2006,"gov.fws.aws.3.6","gov.fws.aws.3.6_512kb.mp4",1551,"Sonoran Desert wilderness: bighorn sheep, cactus and wide-open sky, in color with narration. U.S. government film."],
  ]},
  {num:26, call:"CLASSIC", name:"Classic TV", shows:[
-  ["Bonanza: The Trail Gang","1960s","Bonanza_-_The_Trail_Gang","Bonanza_-_The_Trail_Gang_512kb.mp4",2957,"The Cartwrights face down a gang bringing trouble to the Ponderosa."],
   ["The Beverly Hillbillies: The Clampetts Strike Oil",1962,"Beverly_Hillbillies_Ep01_The_Clampetts_Strike_Oil","BH01_The_Clampetts_Strike_Oil_512kb.mp4",1492,"Jed strikes oil and the Clampetts head for Beverly Hills — the very first episode."],
-  ["Bonanza: Bitter Water",1960,"Bonanza-BitterWater","Bonanza_Bitter_Water_S01-E29_512kb.mp4",2964,"A drought pits the Cartwrights against a neighbor who controls the water."],
   ["The Beverly Hillbillies: The Servants",1962,"Beverly_Hillbillies_Ep07_The_Servants","BH07_The_Servants_512kb.mp4",1500,"The Clampetts hire servants and turn the mansion upside down."],
-  ["Bonanza: Day of Reckoning","1960s","Bonanza_-_Day_Of_Reckoning","Bonanza_-_Day_Of_Reckoning_512kb.mp4",2966,"An old score comes due on the Ponderosa."]
+  ["The Beverly Hillbillies: Getting Settled",1962,"Beverly_Hillbillies_Ep02_Getting_Settled","BH02_Getting_Settled_512kb.mp4",1494,"The Clampetts settle into the mansion — and Jed tries to buy a bank. Classic TV, public domain."],
+  ["The Beverly Hillbillies: Trick or Treat",1962,"Beverly_Hillbillies_Ep06_Trick_Or_Treat","BH06_Trick_Or_Treat_512kb.mp4",1512,"Halloween at the Clampett mansion. Classic TV, public domain."],
+  ["The Beverly Hillbillies: Home for Christmas",1962,"Beverly_Hillbillies_Ep13_Home_For_Christmas","BH13_Home_For_Christmas_512kb.mp4",1507,"Christmas with the Clampetts. Classic TV, public domain."],
  ]},
  {num:27, call:"HISTORY", name:"History & War", shows:[
   ["News Parade: Bombing of Pearl Harbor",1942,"NewsPara1942","NewsPara1942_512kb.mp4",576,"The 1942 newsreel: the attack on Pearl Harbor, and the S.S. Normandie fire at a New York pier."],
@@ -1139,12 +1250,11 @@ var CHANNELS = [
   ["Net Cafe: Web Startups (June 2001)",2001,"HotNewWe01_3","HotNewWe01_3_512kb.mp4",1760,"After the crash: which web startups survived, and what the internet looked like in 2001."]
  ]},
  {num:30, call:"SITCOM", name:"Classic Sitcoms", shows:[
-  ["Burns & Allen: The Kleebob Card Game",1950,"pdburnsallen","S01e01TheKleebobCardGame.mp4",1766,"Gracie Allen invents a card game called Kleebob, and George Burns has to explain it to everyone."],
-  ["Burns & Allen: Jack Benny Steals George's Joke",1951,"pdburnsallen","S02e16JackBennyStealsGeorgesJoke.mp4",1770,"Jack Benny steals one of George's jokes, and George is determined to steal it back."],
-  ["I Married Joan: Dreams",1952,"Dreams_Joan","IMarriedJoan_Dreams_512kb.mp4",1432,"Joan Davis dreams her way into trouble, and her husband the judge has to sort it out."],
-  ["Meet Corliss Archer: The Cheerleader",1954,"Corliss_The_Cheerleader","Corliss_The_Cheerleader_512kb.mp4",1550,"Teenager Corliss Archer goes out for cheerleader, and her whole family braces for the fallout."],
-  ["My Little Margie: A Friend for Roberta",1952,"My_Little_Margie--Friend_for_Roberta","MyLittleMargie101--Friend_for_Roberta.mp4",1536,"Margie Albright (Gale Storm) sets out to help her friend Roberta — whether Roberta wants help or not."],
-  ["Burns & Allen: The Income Tax Man",1950,"pdburnsallen","S01e12TheIncomeTaxMan.mp4",1769,"Gracie tries to help with the taxes, and the tax man may never recover."]
+  ["The Lucy Show: Lucy and George Burns",1966,"TheLucyShow5x0191266LucyAndGeorgeBurns","TheLucyShow_5x01_9-12-66_LucyandGeorgeBurns.mp4",1487,"Lucille Ball and George Burns in a color episode of The Lucy Show, public domain."],
+  ["The Lucy Show: Main Street U.S.A.",1967,"Lucy_Show_Main_Street","Lucy_MelTorme_512kb.mp4",1517,"Lucy puts Main Street on the map, in color, with Mel Tormé. Classic sitcom, public domain."],
+  ["Ozzie & Harriet: Trip Trap",1966,"OzzieAndHarrietTripTrap","Ozzie and Harriet-Trip Trap.mp4",1515,"The Nelsons in a color episode from the final season of Ozzie and Harriet, public domain."],
+  ["Ozzie & Harriet: Kris, the Little Helper",1966,"OzzieHarriet--Kris_the_Little_Helper","OzzieHarriet1415_Kris_the_Little_Helper.mp4",1272,"Kris tries to help around the Nelson house, in color. Classic sitcom, public domain."],
+  ["Ozzie & Harriet: Ozzie, the Babysitter",1966,"Ozzie_the_Babysitter--Ozzie-Harriet","Ozzie_the_Babysitter--Ozzie-Harriet.mp4",1323,"Ozzie babysits, and the house barely survives, in color. Classic sitcom, public domain."],
  ]},
  {num:31, call:"GAME", name:"Classic Game Shows", shows:[
   ["You Bet Your Life with Groucho Marx","1950s","ybylcollection","16-Smile.mp4",1323,"Groucho Marx interviews the contestants, and everybody waits for someone to say the secret word — tonight it's “smile.”"],
@@ -1195,7 +1305,6 @@ var CHANNELS = [
   ["The Inspector General",1949,"inspector_general_ipod_version","inspector_general_512kb.mp4",6101,"Danny Kaye is mistaken for a feared government inspector in a corrupt little town. Musical comedy in color."],
   ["Jack and the Beanstalk",1952,"cco_jackandthebeanstalk","ccoPublicDomainJack_and_the_Beanstalk_512kb.mp4",4898,"Abbott and Costello climb the beanstalk to face the giant, in color."],
   ["Nothing Sacred",1937,"NothingSacred","NothingSacred.mp4",4450,"Carole Lombard fakes a fatal illness and becomes a national sensation. Screwball comedy in Technicolor."],
-  ["Sita Sings the Blues",2008,"Sita_Sings_the_Blues","Sita_Sings_the_Blues_medium.mp4",4891,"An animated musical retelling of the Ramayana, sung to 1920s jazz vocals. (CC0, by Nina Paley.)"]
  ]},
  {num:37, call:"WESTMOV", name:"Color Western Movies", shows:[
   ["McLintock!",1963,"mclintok_widescreen","McLintock_512kb.mp4",7607,"John Wayne and Maureen O'Hara spar, brawl and slide through the mud in this big color western comedy."],
@@ -1254,9 +1363,6 @@ var CHANNELS = [
   ["Herman and Katnip: Rail Rodents",1950,"herman-and-katnip_202409","Rail Rodents [ACmwDLGtYHI].mp4",399,"Herman and Katnip battle over a railroad handcar. Color cartoon chase."],
   ["Herman and Katnip: Ship A-Hooey",1950,"herman-and-katnip_202409","Ship A Hooey [R5vgb8Fcjwc].mp4",398,"Herman stows away and Katnip is the ship's cat. Color cartoon."],
   ["Herman and Katnip: Surf and Sound",1954,"herman-and-katnip_202409","Surf and Sound (1954) [CAz_qXiFaNo].mp4",379,"Herman and Katnip take their feud to the beach. Color cartoon."],
-  ["Little Audrey: Butterscotch and Soda",1948,"LittleAudreyInbutterscotchAndSoda1948","ButterscotchAndSoda_512kb.mp4",437,"Little Audrey's sweet tooth gets her in trouble at the soda fountain. Color cartoon."],
-  ["Little Audrey: The Lost Dream",1949,"Little_Audrey_The_Lost_Dream_1949","Little_Audrey_The_Lost_Dream_512kb.mp4",451,"Little Audrey chases a dream that got away. Color cartoon."],
-  ["Baby Huey: Quack-A-Doodle-Doo",1950,"Baby_Huey_Quack-A-Doodle-Doo_1950","Baby_Huey_Quack_a_Doodle_Doo_512kb.mp4",414,"Baby Huey, the giant baby duck, helps a fox who wishes he hadn't asked. Color cartoon."]
  ]},
  {num:45, call:"COLORCL", name:"Color Classics Toons", shows:[
   ["Poor Cinderella",1934,"max-fleischers-color-classics","POOR CINDERELLA with Betty Boop Color Classic.ia.mp4",634,"Betty Boop as Cinderella in Fleischer's first Color Classic, in two-strip Technicolor."],
@@ -1395,6 +1501,7 @@ var CHANNELS = [
   ["Softball: Foxboro vs Attleboro",2022,"DoubleACS_Softball0122","DoubleACS_Softball0122.mp4",7456,"Modern softball in full color, community television (CC)."],
   ["Softball: King Philip vs Attleboro",2022,"DoubleACS_Softball0522","DoubleACS_Softball0522.mp4",5342,"Modern softball in full color, community television (CC)."],
   ["Softball: Attleboro vs Dartmouth",2014,"DoubleACS_Softball0114","DoubleACS_Softball0114.mp4",4464,"Softball in full color, community television (CC)."],
+  ["Softball: Mt. Pleasant Drillers Tryouts",2018,"mactvmiv-Sports_Attack_S13E5_-_Mt._Pleasant_Drillers_Softball","Sports_Attack_S13E5_-_Mt._Pleasant_Drillers_Softball.mp4",318,"Mt. Pleasant Drillers softball tryouts and drills in full color, community television (CC).",5],
  ]},
  {num:0, call:"SOFTCL", name:"Softball Classics", shows:[
   ["Softball: Foxboro Lady Warriors vs. Attleboro Lady Bombardiers",2012,"DoubleACS_Softball0212","DoubleACS_Softball0212.mp4",6198,"Softball games from the 2010s, community television (CC)."],
@@ -1403,6 +1510,7 @@ var CHANNELS = [
   ["Softball: AHS vs Oliver Ames",2014,"DoubleACS_Softball0414","DoubleACS_Softball0414.mp4",6395,"Softball games from the 2010s, community television (CC)."],
   ["Softball: Foxboro Lady Warriors vs Attleboro Lady Bombardies",2013,"DoubleACS_Softball0113","DoubleACS_Softball0113.mp4",5374,"Softball games from the 2010s, community television (CC)."],
   ["BHS Sports TV Presents: Varsity Softball - Belmont Marauders vs Woburn Tanners 05/11/15",2015,"softball_vsWoburn_051115-CL19","softball_vsWoburn_051115-CL19.mp4",4318,"Softball games from the 2010s, community television (CC)."],
+  ["Softball Highlights: SDSU vs BYU",2009,"050109_SB_Feature_HighlightsVsBYU","050109_SB_Feature_HighlightsVsBYU_512kb.mp4",96,"College softball game highlights in color (CC)."],
  ]},
  {num:0, call:"BALLTALK", name:"Baseball Stories & Talk", shows:[
   ["Baseball Gods in Scandal",2019,"DoubleACS_BaseballGodsInScandal","DoubleACS_BaseballGodsInScandal.mp4",2897,"Baseball documentaries and talk shows, openly licensed."],
@@ -1498,7 +1606,6 @@ var CHANNELS = [
   ["Betty Boop: Be Human",1936,"bb_be_human","bb_be_human_512kb.mp4",388,"Betty Boop's classic Fleischer cartoons of the 1930s."],
   ["Betty Boop for President",1932,"Betty_Boop_for_President_1932","Betty_Boop_for_President_1932_512kb.mp4",390,"Betty Boop's classic Fleischer cartoons of the 1930s."],
   ["Betty Boop: Betty in Blunderland",1933,"bb_betty_in_blunderland","bb_betty_in_blunderland_512kb.mp4",393,"Betty Boop's classic Fleischer cartoons of the 1930s."],
-  ["Betty Boop: Chess Nuts",1932,"bb_chess_nuts","bb_chess_nuts_512kb.mp4",371,"Betty Boop's classic Fleischer cartoons of the 1930s."],
  ]},
  {num:0, call:"SUPERMAN", name:"Superman: Fleischer Cartoons", shows:[
   ["Superman: Electric Earthquake",1942,"superman_electric_earthquake","superman_electric_earthquake_512kb.mp4",522,"The Fleischer Superman cartoons in Technicolor, 1941-43."],
@@ -1586,13 +1693,11 @@ var CHANNELS = [
   ["Noveltoon: Madhattan Island",1947,"noveltoons-pd","noveltoons-pd/020 Madhattan Island (1947-06-27)-11.mp4",466,"Famous Studios Noveltoons in Technicolor, public domain."],
  ]},
  {num:0, call:"SNAFU", name:"Private SNAFU & WWII Toons", shows:[
-  ["Private SNAFU - Booby Traps",1944,"booby_traps","booby_traps_512kb.mp4",258,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
-  ["Private SNAFU: Spies",1943,"private_snafu_spies","private_snafu_spies_512kb.mp4",225,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
-  ["Private SNAFU - The Home Front",1943,"home_front","home_front_512kb.mp4",264,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
-  ["Private Snafu - Gripes",1943,"Pvt.SNAFU.Gripes","Pvt.SNAFU.Gripes_512kb.mp4",247,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
-  ["Private SNAFU - camouflage",1943,"private_snafu_camouflage","camoflague_512kb.mp4",254,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
-  ["Private Snafu - Snafuperman","Classic","PrivateSnafuSnafuperman","Private_Snafu_as_Snafuperman_512kb.mp4",283,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
-  ["Private Snafu - Fighting Tools",1943,"Pvt.SNAFU.FightingTools","Pvt.SNAFU.FightingTools_512kb.mp4",255,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
+  ["Private SNAFU: Coming!! Snafu",1943,"PrivateSnafu-comingSnafu1943","PrivateSnafu-comingSnafu1943.mp4",176,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
+  ["Private SNAFU: Gas",1944,"Pvt.SNAFU.Gas","Pvt.SNAFU.Gas_512kb.mp4",274,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
+  ["Private SNAFU: It's Murder She Says",1945,"Pvt.SNAFU.ItsMurderSheSays","Pvt.SNAFU.ItsMurderSheSays_512kb.mp4",283,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
+  ["Private SNAFU: No Buddy Atoll",1945,"Pvt.SNAFU.NoBuddyAtoll","Pvt.SNAFU.NoBuddyAtoll_512kb.mp4",296,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
+  ["Private SNAFU: The Infantry Blues",1943,"Pvt.SNAFU.TheInfantryBlues","Pvt.SNAFU.TheInfantryBlues_512kb.mp4",246,"Private SNAFU cartoons made for U.S. troops, in color, public domain."],
  ]},
  {num:0, call:"STOPMOT", name:"Stop-Motion Fairy Tales", shows:[
   ["Little Red Riding Hood (Harryhausen)",1949,"rhfairytales","RH-tt0189115-LittleRedRidingHood.mp4",523,"Ray Harryhausen and George Pal stop-motion fairy tales in color."],
@@ -1614,10 +1719,10 @@ var CHANNELS = [
   ["Always Kickin'",1939,"max-fleischers-color-classics","Always Kickin' (1939).mp4",435,"Hunky and Spunky in a Fleischer Color Classic, in Technicolor."],
  ]},
  {num:0, call:"ANIMCOM", name:"Animation Comedy Now", shows:[
-  ["Coffee Run",2020,"coffee-run","Coffee Run.ia.mp4",184,"Modern open-licensed animated comedy shorts (CC BY)."],
-  ["Charge",2022,"charge_202601","Charge.ia.mp4",262,"An old man fights to keep his electric car running in a scrapyard future. Blender open movie (CC BY)."],
-  ["Agent 327: Operation Barbershop",2017,"agent327operationbarbershop","agent327.mp4",231,"Agent 327 takes on a barbershop full of assassins. Blender open movie (CC BY)."],
-  ["Wing It!",2023,"wing_it","wing_it.ia.mp4",237,"Modern open-licensed animated comedy shorts (CC BY)."],
+  ["Caminandes 1: Llama Drama",2013,"Caminandes1LlamaDrama","01_llama_drama_1080p.mp4",90,"A llama faces off with a fence and a very stubborn patch of grass. Blender open movie, in color (CC BY)."],
+  ["Caminandes 2: Gran Dillama",2013,"Caminandes2GranDillama","02_gran_dillama_1080p.mp4",146,"The llama returns, and the road crossing wins again. Blender open movie, in color (CC BY)."],
+  ["Caminandes 3: Llamigos",2016,"CaminandesLlamigos","Caminandes_ Llamigos-1080p.mp4",150,"A penguin, a llama and a snack neither will share. Blender open movie, in color (CC BY)."],
+  ["Glass Half",2015,"GlassHalf1080p","Glass Half-1080p.mp4",193,"Two art lovers in a gallery cannot agree on anything — until the art fights back. Blender open movie, in color (CC BY)."],
  ]},
  {num:0, call:"SAT60", name:"Saturday Morning Color", shows:[
   ["Pow Wow: Playin' Possum",1950,"the-adventures-of-pow-wow-20-episodes-color","The Adventures of Pow Wow Playin- Possum.mp4",318,"Color TV cartoons of the 1950s and 60s, public domain."],
@@ -1638,8 +1743,6 @@ var CHANNELS = [
   ["A Car Tune Portrait",1937,"max-fleischers-color-classics","A Car Tune Portrait  COLOR CLASSIC.mp4",422,"More Fleischer Color Classics in Technicolor, 1930s."],
   ["All's Fair at the Fair",1938,"max-fleischers-color-classics","All's Fair At the Fair COLOR CLASSIC.mp4",500,"More Fleischer Color Classics in Technicolor, 1930s."],
   ["An Elephant Never Forgets",1935,"max-fleischers-color-classics","An Elephant Never Forgets COLOR CLASSIC.mp4",440,"More Fleischer Color Classics in Technicolor, 1930s."],
-  ["Bunny Mooning",1937,"max-fleischers-color-classics","Bunny Mooning COLOR CLASSIC.mp4",383,"More Fleischer Color Classics in Technicolor, 1930s."],
-  ["Chicken a La King",1937,"max-fleischers-color-classics","Chicken a La King COLOR CLASSIC.mp4",425,"More Fleischer Color Classics in Technicolor, 1930s."],
   ["Hold It!",1938,"max-fleischers-color-classics","Hold It COLOR CLASSIC.mp4",433,"More Fleischer Color Classics in Technicolor, 1930s."],
  ]},
  {num:0, call:"CHESSCL", name:"Chess Classics", shows:[
@@ -1700,11 +1803,9 @@ var CHANNELS = [
  ]},
  {num:0, call:"SCHOOL", name:"School Days Docs", shows:[
   ["School Rules: How They Help Us",1953,"SchoolRules","SchoolRules_512kb.mp4",613,"1950s classroom films about school, manners and growing up."],
-  ["How Quiet Helps at School",1953,"HowQuiet1953","HowQuiet1953_512kb.mp4",628,"1950s classroom films about school, manners and growing up."],
-  ["Let's Be Good Citizens at School",1953,"LetsBeGo1953","LetsBeGo1953_512kb.mp4",528,"1950s classroom films about school, manners and growing up."],
-  ["Practicing Democracy in the Classroom",1953,"Practici1953","Practici1953_512kb.mp4",1244,"1950s classroom films about school, manners and growing up."],
-  ["What About School Spirit?",1958,"WhatAbou1958","WhatAbou1958_512kb.mp4",875,"1950s classroom films about school, manners and growing up."],
-  ["Maintaining Classroom Discipline",1947,"Maintain1947","Maintain1947_512kb.mp4",824,"1950s classroom films about school, manners and growing up."],
+  ["Dating: Do's and Don'ts",1949,"DatingDo1949","DatingDo1949_512kb.mp4",745,"The famous 1940s classroom film on dating etiquette, in color. Public domain."],
+  ["What to Do on a Date",1950,"WhattoDo1950","WhattoDo1950_512kb.mp4",645,"The 1950s classroom guide to a first date, in color. Public domain."],
+  ["Shy Guy",1947,"ShyGuy1947","ShyGuy1947_512kb.mp4",815,"A shy teenager learns to make friends — the classic classroom film. Public domain."],
  ]},
  {num:0, call:"ATOMIC", name:"Atomic Age Docs", shows:[
   ["Survival Under Atomic Attack",1951,"Survival1951","Survival1951_512kb.mp4",525,"Atomic-age films: civil defense, radiation and atomic power."],
@@ -1764,16 +1865,14 @@ var CHANNELS = [
   ["Animals in the Service of Man (Part II)","Classic","animals_in_the_service_of_man_2","animals_in_the_service_of_man_2_512kb.mp4",713,"Zoo animals, baby animals and animals that work with people."],
   ["Animals in the Service of Man (Part I)","Classic","animals_in_the_service_of_man_1","animals_in_the_service_of_man_1_512kb.mp4",697,"Working animals — horses, dogs and more — and the jobs they do for people."],
   ["Insect Zoo",1950,"insect_zoo","insect_zoo_512kb.mp4",570,"A trip through a zoo where the exhibits have six legs, in color."],
-  ["Can Animals Think",1950,"CanAnimalsThink","CanAnimalsThink.mp4",632,"Zoo animals, baby animals and animals that work with people."],
   ["Animals Of The Arctic",1979,"AnimalsOfTheArctic","AnimalsOfTheArctic.mp4",963,"Zoo animals, baby animals and animals that work with people."],
+  ["Zoo Boo 2013",2013,"DoubleACS_ZooBoo2013","DoubleACS_ZooBoo2013.mp4",297,"A Halloween trip to the zoo, animals and costumes in full color, community television (CC)."],
  ]},
  {num:0, call:"INSECTS", name:"Insects & Spiders", shows:[
-  ["Ant City",1949,"ant_city","ant_city_512kb.mp4",598,"Ants, bees, spiders and butterflies up close."],
-  ["Bee City",1951,"BeeCity1951","BeeCity1951_512kb.mp4",663,"Ants, bees, spiders and butterflies up close."],
-  ["Goodbye, Mrs. Ant",1959,"GoodbyeM1959_2","GoodbyeM1959_2_512kb.mp4",800,"Ants, bees, spiders and butterflies up close."],
   ["Spider Engineers",1956,"SpiderEngine","SpiderEngine.mp4",936,"Ants, bees, spiders and butterflies up close."],
   ["Butterfly Mystery",1956,"ButterflyMystery","ButterflyMystery.mp4",542,"Ants, bees, spiders and butterflies up close."],
   ["Black Widow Spider: Her Life Cycle and Her Enemies",1960,"0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00","0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00_3mb.mp4",718,"Ants, bees, spiders and butterflies up close."],
+  ["Insects",1950,"insects","insects_512kb.mp4",587,"The insect world up close — ants, bees, spiders and butterflies, in color. Public domain."],
  ]},
  {num:0, call:"WEATHER", name:"Weather & Seasons", shows:[
   ["Spring Comes to a Pond",1952,"SpringCo1952","SpringCo1952_512kb.mp4",742,"Weather, clouds and the four seasons on film."],
@@ -1795,9 +1894,9 @@ var CHANNELS = [
   ["Parker River National Wildlife Refuge",2006,"gov.fws.aws.3.2","gov.fws.aws.3.2_512kb.mp4",1149,"Massachusetts barrier-island refuge: salt marsh, dunes and shorebirds, in color with narration. U.S. government film."],
   ["National Wildlife Refuge System",2005,"gov.fws.aws.2.3","gov.fws.aws.2.3_512kb.mp4",711,"National parks and wildlife refuges, from U.S. government film."],
   ["National Bison Range Complex",2005,"gov.fws.aws.2.5","gov.fws.aws.2.5_512kb.mp4",916,"National parks and wildlife refuges, from U.S. government film."],
-  ["Kenai National Wildlife Refuge",2005,"gov.fws.aws.1.7","gov.fws.aws.1.7_512kb.mp4",604,"National parks and wildlife refuges, from U.S. government film."],
-  ["Bosque del Apache National Wildlife Refuge",2005,"gov.fws.aws.2.8","gov.fws.aws.2.8_512kb.mp4",1042,"National parks and wildlife refuges, from U.S. government film."],
   ["Pocosin Lakes National Wildlife Refuge",2005,"gov.fws.aws.1.9","gov.fws.aws.1.9_512kb.mp4",595,"North Carolina pocosin wetlands and wintering waterfowl, in color with narration. U.S. government film."],
+  ["Blackwater National Wildlife Refuge",2005,"gov.fws.aws.2.9","gov.fws.aws.2.9_512kb.mp4",1245,"Maryland tidal marsh, eagles and wintering waterfowl, in color with narration. U.S. government film."],
+  ["Eufaula National Wildlife Refuge",2005,"gov.fws.aws.1.4","gov.fws.aws.1.4_512kb.mp4",1052,"Alabama river-bottom refuge: deer, ducks and bottomland forest, in color with narration. U.S. government film."],
  ]},
  {num:0, call:"FOOTNOW", name:"Friday Night Football Now", shows:[
   ["Football: Oliver Ames vs Attleboro",2019,"DoubleACS_Football0219","DoubleACS_Football0219.mp4",6289,"Modern high-school football under the lights, community TV (CC)."],
@@ -1838,6 +1937,7 @@ var CHANNELS = [
   ["Boys Tennis: Mansfield vs Attleboro",2017,"DoubleACS_BoysTennis0217","DoubleACS_BoysTennis0217.mp4",7784,"Modern school tennis matches in color, community TV (CC)."],
   ["Boys Tennis: Foxboro vs Attleboro",2017,"DoubleACS_BoysTennis0317","DoubleACS_BoysTennis0317.mp4",5073,"Modern school tennis matches in color, community TV (CC)."],
   ["MMU Boys Tennis Vs. Essex 5-20-21",2021,"mmu-tennis-05202021","MmuTennis05202021.mp4",5441,"Modern school tennis matches in color, community TV (CC)."],
+  ["Finneytown High School Tennis Highlights",2010,"WCT18124","WCT 18124.mp4",428,"High-school tennis highlights in color, community television (CC)."],
  ]},
  {num:0, call:"TENNISCL", name:"Tennis Classics & Training", shows:[
   ["Fundamentals of Tennis",1962,"4099_The_Fundamentals_of_Tennis","4099_The_Fundamentals_of_Tennis.mp4",1321,"Tennis champions and how-to-play films, including Althea Gibson."],
@@ -1865,7 +1965,7 @@ var CHANNELS = [
    redirects to one of these anyway; going straight there saves about a
    second on every flip. If a host ever moves, playback falls back to the
    plain address automatically (see loadShow). */
-var NODES = Object.assign({"DoubleACS_Baseball0221": "dn800309/0", "snafuinfinityhenrys-baseball_051623-steve-lyons2mp4": "dn601201/0", "DoubleACS_Baseball0722": "dn800301/0", "DoubleACS_Baseball0622": "dn801201/0", "DoubleACS_Baseball0422": "dn601204/0", "DoubleACS_Baseball0122": "dn801207/0", "DoubleACS_Baseball0522": "dn801200/0", "DoubleACS_Baseball0322": "dn600301/0", "DoubleACS_Baseball0222": "dn600300/0", "DoubleACS_Baseball0213": "dn600208/0", "DoubleACS_Baseball0413": "dn600308/0", "DoubleACS_Baseball0713": "dn600206/0", "DoubleACS_Baseball0612": "dn801205/0", "DoubleACS_Baseball0708": "dn800304/0", "DoubleACS_Baseball0208": "dn800205/0", "DoubleACS_Baseball0508": "dn600304/0", "baseball_vsWilmington_060415-CL19_201607": "dn601207/0", "baseball_vsDanvers_060616-CL19": "dn801200/0", "baseball_vsLexington_051315-CL19": "dn800303/0", "baseball_vsDanvers_060815-CL19": "dn600207/0", "lvctvcav-ULV_Baseball_vs_CMS_2019_-_Game_1": "dn600307/0", "humboldt_crabs_vs_b52_bombers_game_2019-06-25": "dn801201/0", "Ottawa_Rapidz_Vs_Brockton_Rox_09Aug2008": "dn600302/0", "Ottawa_Rapidz_VS_Quebec_Capitales_18May2008": "dn800304/0", "Ottawa_Rapidz_Vs_NJ_Jackels_22May2008": "dn800305/0", "DoubleACS_Softball0622": "dn800300/0", "DoubleACS_Softball0322": "dn801208/0", "DoubleACS_Softball0422": "dn600201/0", "DoubleACS_Softball0122": "dn601201/0", "DoubleACS_Softball0522": "dn601202/0", "lvctvcav-ULV_Softball_vs_Pomona-Pitzer_2019_Game_2": "dn801203/0", "DoubleACS_Softball0212": "dn601204/0", "DoubleACS_Softball0314": "dn800303/0", "DoubleACS_Softball0213": "dn800205/0", "DoubleACS_Softball0414": "dn800305/0", "DoubleACS_Softball0113": "dn600305/0", "softball_vsWoburn_051115-CL19": "dn600206/0", "DoubleACS_BaseballGodsInScandal": "dn801204/0", "LatinNightsTheBaseballJourneyOfIsabelAlvarez": "dn800306/0", "snafuinfinityHenrysBaseball_041414-CL19": "dn800201/0", "snafuinfinityHenrysBaseball_031214-CL19": "dn600304/0", "DoubleACS_BaseballOpeningDay2017": "dn600203/0", "negro-league-baseball-1946-academy-film-archive": "dn800301/0", "baseball-instructional-series-02": "dn801206/0", "gov.archives.arc.28759": "dn600300/0", "gov.archives.arc.28761": "dn801204/0", "ectvma-Baseball_Fundamentals": "dn800209/0", "cohca-Hawthorne_Youth_Summer_Clinics_-_Batter-Up_101_-_Baseball_Fundamentals_EPISODE_1": "dn600209/0", "E4PittmanVSCourt": "dn800207/0", "E10NorrisVSZodiak": "dn600306/0", "E8TraversvsHadley": "dn600204/0", "E7BADvsTEAMIOU": "dn800308/0", "E9MarianiVSMaverick": "dn800204/0", "SHOWCASE1": "dn801205/0", "SHOWCASE002": "dn801203/0", "Showcase003": "dn600305/0", "TheShowcase4": "dn600303/0", "showcase5": "dn800204/0", "EMERGEshowcase6": "dn800307/0", "powerhousewrestling2": "dn600301/0", "powerhousewrestlingsturbridge": "dn600303/0", "Powerhouse_Wrestling_-_Salute_To_Troops_-_9-17-2005": "dn601202/0", "phwdoomsday2006": "dn800205/0", "powerhousewrestlingmayheminmay": "dn601207/0", "powerhousewrestling3": "dn801200/0", "Royal82015Part1": "dn600206/0", "Royal82015Part2": "dn600308/0", "Xtreme2FullShow": "dn800305/0", "BDWMeltdown2015": "dn600308/0", "DoubleACS_wrestling3": "dn601201/0", "DoubleACS_Wrestling05": "dn601208/0", "DoubleACS_wrestling4": "dn601205/0", "ucwrestling3": "dn801201/0", "dom-69085-showcastingthebandwrestlingjac": "dn800302/0", "Bermudian_Springs_at_Biglerville_-_High_School_Wrestling_-_1_28_2016": "dn801204/0", "Boiling_Springs_at_Bermudian_Springs_-_High_School_Wrestling_-_1_17_2015": "dn801200/0", "WrestlingBrendanGTournament012014": "dn801201/0", "cmscpav-Boiling_Springs_at_Bermudian_-_Wrestling_-_1_26_2019": "dn600308/0", "Big_Springs_at_Bermudian_Springs_-_Wrestling_-_1_20_2018": "dn600205/0", "OHSAA_State_Wrestling_Tournament_-_Finals_-_March_11_1995": "dn800306/0", "OHSAA_State_Wrestling_Championships_-_March_3_2001": "dn600201/0", "OHSAA_State_Wrestling_Tournament_-_Finals_-_March_12_1994": "dn800300/0", "WCT7368": "dn601206/0", "MN_State_AAA_Individual_Wrestling_Tournament": "dn800308/0", "NCC_vs._Augustana_College_Wrestling": "dn601207/0", "women-wrestling-kansas-city-1994": "dn800303/0", "wrestling_lmeadowsVSbmurphy": "dn800203/0", "sttvmi-Female_Wrestling_-_Just_Another_Match": "dn800308/0", "hctvmn-HCTV_SPORTS_-_Hastings_Girls_Wrestling_vs_Apple_Valley_Eagles_Holmen_Vikings_Triangular_12": "ia803102/34", "dctvoh-Battle_at_the_Fort_Girls_Wrestling_Tournament_Defiance_Community_TV_Sports": "ia801907/17", "popeye_private_eye_popeye": "dn800301/0", "popeye_i_dont_scare": "dn600300/0", "Popeye_Nearlyweds": "dn600205/0", "Popeye_Cooking_With_Gags_1954": "dn600308/0", "popeye_taxi-turvey": "dn800201/0", "Popeye_Assault_and_Flattery_1956": "dn600206/0", "Popeye_Gopher_Spinach_1954": "dn800308/0", "bb_and_grampy": "dn800303/0", "bb_bamboo_isle": "dn801208/0", "bb_and_the_little_king": "dn600306/0", "bb_be_human": "dn801206/0", "Betty_Boop_for_President_1932": "dn601206/0", "bb_betty_in_blunderland": "dn801205/0", "bb_chess_nuts": "dn800302/0", "superman_electric_earthquake": "dn800201/0", "superman_eleventh_hour": "dn601204/0", "superman_the_mad_scientist": "dn800208/0", "Superman_The_Magnetic_Telescope": "dn600300/0", "superman_terror_on_the_midway": "dn600209/0", "superman_arctic_giant": "dn600305/0", "superman_bulleteers": "dn800304/0", "MightyMouseCollection": "dn800304/0", "HeckleAndJeckleTheater": "dn601204/0", "HeckleAndJeckleInSteepleJacks": "dn800206/0", "felix-the-cat-1959": "dn600305/0", "colonelbleep_s1": "dn800304/0", "clutchcargocartooonscollection": "dn800305/0", "SpaceAngelCartoonsCollection": "dn600303/0", "thenew3stoogestv": "dn801207/0", "the_new_three_stooges_aloha_ha_ha": "dn600303/0", "noveltoons-pd": "ia800500/33", "BabyHueyPestPupilX264": "dn601209/0", "herman-and-katnip_202409": "dn800302/0", "booby_traps": "dn801206/0", "private_snafu_spies": "dn801203/0", "home_front": "dn800203/0", "Pvt.SNAFU.Gripes": "dn800207/0", "private_snafu_camouflage": "dn601208/0", "PrivateSnafuSnafuperman": "ia801907/14", "Pvt.SNAFU.FightingTools": "dn800306/0", "rhfairytales": "dn800200/0", "PuppetoonThunderboltTheWondercolt": "dn800204/0", "MakeMine1948": "dn800205/0", "GoingPla1948": "dn600305/0", "CaseofSp1940": "dn600209/0", "6309_Man-Made_Miracles_01_17_41_20": "dn601203/0", "oswaldbrightlights": "dn800304/0", "the-hash-shop-1930-480p-1": "dn600303/0", "empty-socks-1927": "dn600300/0", "hungry-hoboes-1928": "dn800302/0", "Caminandes1LlamaDrama": "dn600203/0", "Caminandes2GranDillama": "dn801206/0", "CaminandesLlamigos": "dn800304/0", "GlassHalf1080p": "dn800307/0", "the-adventures-of-pow-wow-20-episodes-color": "dn600201/0", "FunnyCompanyChocolate": "dn600207/0", "nutty-squirrels-present": "dn601205/0", "casper-the-friendly-ghost-the-complete-collection-1950-59": "dn801201/0", "max-fleischers-color-classics": "dn800208/0", "OzzieHarriet--Chess_Set": "dn600206/0", "ThomasSmithChess": "dn800309/0", "1925VsevolodPudovkinShakhmatnayaGoryachkaChessFever": "dn801206/0", "Understanding_Chess_-_Episode_1": "dn800302/0", "Understanding_Chess_-_Episode_2": "dn600301/0", "cosmaca-Chess_for_Beginners": "dn600300/0", "cosmaca-Chess_lesson_-_openings": "dn600307/0", "ChessIsAliveAndWellInFoxboro": "dn800303/0", "County_Chronicles_-_Chess_Club_at_the_Santee_Library": "dn600308/0", "PartiallyRestoredVideoEventsFromTheApollo11Mission": "dn800200/0", "MercuryGeminiApolloHdResourceReel": "dn800308/0", "gov.archives.arc.7500": "dn601206/0", "gov.archives.arc.45017": "dn600307/0", "the-space-shuttle-narrated-by-william-shatner-SvaG0xDdP8g": "dn600307/0", "ShuttleMirHistory": "dn800305/0", "SpaceShuttleLaunchingOurDreams": "dn601200/0", "ShuttleShowcaseSts-1": "dn600305/0", "SpaceShuttleAtlantisRetrospective": "dn600300/0", "LaunchingOurDreamsAShuttleRetrospective": "dn601204/0", "sciencecasts-solar-eclipse-in-the-usa-tBtZ54cKj3o": "dn800305/0", "sciencecasts-summer-meteor-shower-He2kGMRMjPk": "dn800309/0", "sciencecasts-visit-to-pluto-mrD8gjnwMcg": "dn801203/0", "sciencecasts-alien-matter-in-the-solar-system-mxh57wwJonI": "dn800305/0", "sciencecasts-the-great-lakes-of-europa-0-Knwsw2fSI": "dn800309/0", "sciencecasts-secret-lives-of-solar-flares-N0_QB0kWhVo": "dn600305/0", "NASA_360_program_9_HD": "dn800301/0", "NASA_360_program_10_HD": "dn801205/0", "NASA_360_Program_16_HD": "dn800201/0", "NASA_360_17_HD": "dn600309/0", "StarWreckInThePirkining": "dn601203/0", "ALonelyPlaceForDying": "dn600305/0", "valkaama": "dn800304/0", "the-tunnel-2011_202602": "ia800406/0", "HealthYo1953": "dn600309/0", "Sleepfor1950": "dn600202/0", "EatforHe1954": "dn600303/0", "Exercise1949": "dn801200/0", "BodyCare1948": "dn801206/0", "wonder_of_our_body": "dn600305/0", "SchoolRules": "dn600307/0", "HowQuiet1953": "dn601204/0", "LetsBeGo1953": "dn800306/0", "Practici1953": "dn800301/0", "WhatAbou1958": "dn600207/0", "Maintain1947": "dn600306/0", "Survival1951": "dn601201/0", "AtomicAl1951": "dn600306/0", "MedicalA1950": "dn600300/0", "living_with_the_atom": "dn801200/0", "AtomicPo1958": "dn800308/0", "atom_goes_to_sea": "dn800309/0", "Miracles1960": "dn800306/0", "UncleJim1963": "dn601204/0", "Poultryo1937": "dn800202/0", "agriculture_usa": "dn800306/0", "ScienceAndAg": "dn600307/0", "LetsVisitAPoultryFarm": "dn601202/0", "MenSteel1960": "dn801206/0", "OilforAl1949": "dn801203/0", "ThisIsth1957": "dn600203/0", "GreaterG1953": "dn600300/0", "RingofSt1941": "dn801205/0", "DetroitC1965": "dn801204/0", "Arteries1941": "dn801202/0", "PalmourS1957": "dn600201/0", "DynamicA1956": "dn800307/0", "Rocheste1963": "dn600303/0", "OurHomeT1954_2": "dn600209/0", "OneGotFa1963": "dn800305/0", "bicycle_safety": "dn800201/0", "safety_with_animals": "dn600303/0", "0872_Safety_Belt_for_Susie_05_45_39_00": "dn600305/0", "Cooking-KitchenSafety": "dn600308/0", "1005_Safety_Patrol_1955_10_15_41_00": "dn600300/0", "Usingthe1947": "dn601209/0", "WhatIsMo1947": "dn800208/0", "HowtoKee1949": "dn801203/0", "WhatIsBu1948": "dn600304/0", "ItsEvery1954": "dn800200/0", "Competition_and_Big_Business": "dn600200/0", "BirdDogs1940": "dn601208/0", "0808_Bird_Circus_05_49_18_00": "dn600309/0", "Birds_That_Eat_Fish": "dn800308/0", "201124_Birds_In_Your_Backyard": "dn801205/0", "6174_Birds_of_North_America_21_57_01_08": "dn600305/0", "animals_in_the_service_of_man_2": "dn800303/0", "201295_Baby_Animals": "dn800304/0", "6119_Zoo_in_Manhattan_01_33_34_20": "dn600309/0", "0960HousekeepingAtTheZoo": "dn800308/0", "CanAnimalsThink": "dn601203/0", "AnimalsOfTheArctic": "dn800306/0", "ant_city": "dn800308/0", "BeeCity1951": "dn801209/0", "GoodbyeM1959_2": "dn600302/0", "SpiderEngine": "dn600202/0", "ButterflyMystery": "dn801202/0", "0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00": "dn801208/0", "SpringCo1952": "dn600301/0", "0630_You_and_the_Weather": "dn600303/0", "CloudsandWeather": "dn601201/0", "OurWeather1955": "dn601206/0", "WhyIsTheWeather": "dn800300/0", "0453_Waterfowl_in_the_Spring_01_47_10_00": "dn600305/0", "Visionin1957": "dn600200/0", "NavajoCa1954": "dn801203/0", "DesertVe1958": "dn601208/0", "MightyCo1947": "dn801205/0", "Storyofa1954": "dn801206/0", "Forestry1946": "dn600309/0", "gov.ntis.ava19377vnb1": "dn600208/0", "gov.fws.aws.2.3": "dn600308/0", "gov.fws.aws.2.5": "dn800303/0", "gov.fws.aws.1.7": "dn800200/0", "gov.fws.aws.2.8": "dn801202/0", "gov.fws.aws.3.4": "dn801205/0", "DoubleACS_Football0619": "dn801208/0", "DoubleACS_Football0419": "dn800202/0", "DoubleACS_Football0119": "dn600204/0", "DoubleACS_Football0319": "dn601207/0", "DoubleACS_Football0519": "dn800202/0", "football_vsStoneham_090916_2-CL19": "dn801207/0", "FootballFoxboroWarrorsVs.MansfieldHornets1985": "dn600304/0", "FootballFoxboroWarrorsVs.MansfieldHornets1991": "dn601204/0", "FootballFoxboroWarriorsVs.MansfieldHornets2003": "dn600301/0", "FootballFoxboroWarriorsVs.MansfieldHornets2006": "dn801202/0", "FootballFoxboroWarrorsVs.MansfieldHornets1996": "dn801206/0", "DoubleACS_BoysBBall0218": "dn800305/0", "DoubleACS_BoysBBall0318": "dn801205/0", "DoubleACS_BoysBBall0118": "dn801204/0", "DoubleACS_BoysBBall0419": "dn800203/0", "DoubleACS_BoysBBall1119": "dn601205/0", "DoubleACS_GirlsBBall0518": "dn800203/0", "DoubleACS_GirlsBBall0219": "dn801200/0", "DoubleACS_GirlsBBall0418": "dn600306/0", "DoubleACS_GirlsBBall0119": "dn800301/0", "DoubleACS_GirlsBBall0318": "dn800207/0", "DoubleACS_GirlsTennis0417": "dn601203/0", "DoubleACS_BoysTennis0117": "dn800305/0", "DoubleACS_GirlsTennis0217": "dn800309/0", "DoubleACS_BoysTennis0217": "dn601200/0", "DoubleACS_BoysTennis0317": "dn801208/0", "mmu-tennis-05202021": "dn600300/0", "4098_Beginning_Tennis": "dn800309/0", "4099_The_Fundamentals_of_Tennis": "dn800208/0", "gov.archives.arc.649611": "dn601208/0", "306-3105": "dn600302/0"},{"ItsAllin1954": "dn601204/0", "CC517_commodore_64": "dn801208/0", "Computer1984_4": "dn800308/0", "TheMacin1985": "dn800306/0", "Amigaand1985": "dn800207/0", "virtualreali": "dn800208/0", "CC1301_windows_95": "dn801200/0", "CC605_apple_ii_forever": "dn800209/0", "Newwebsi01": "dn800206/0", "NewWebSi02": "dn800301/0", "HotNewWe01_3": "dn600208/0", "BigBuckBunny_124": "dn710604.ca.archive.org/0", "Sintel": "dn601208/0", "Tears-of-Steel": "dn710301.ca.archive.org/0", "ElephantsDream": "dn600306/0", "NASA_360_program1_HD": "dn800300/0", "NASA_360_program2_HD": "dn800307/0", "NASA_360_program3_HD": "dn601204/0", "NASA_360_12_HD": "dn801203/0", "NASA_360_14_HD": "dn600209/0", "NASA_360_13_HD": "dn800301/0", "film-plan-9-from-outer-space": "ia800809/20", "buster-keaton-sherlock-jr.-1924": "ia803105/11", "JungleBook": "dn801206/0", "cc-small-fry-512-k-512kb": "dn600208/0", "Popeye_Out_of_the_Punch_1956": "dn800307/0", "Popeye_Floor_Flusher_1954": "dn601204/0", "GoodSpor1950": "dn600307/0", "03xx86EXvYoNTc2etsbFENuvcEqB3F": "dn601201/0", "NewsPara1942": "dn600305/0", "autobiography_of_a_jeep": "dn600200/0", "CombatAm1945": "dn801204/0", "DDayMinu1945": "dn601202/0", "Birthoft1945": "dn800300/0", "Chevrole1936_3": "dn800204/0", "Chevrole1937_2": "dn800300/0", "Chevrole1938": "dn800208/0", "Wonderfu1960": "dn801200/0", "ybylcollection": "dn600304/0", "whatsMyLine": "dn801200/0", "Game_Show_Lucille_Ball": "dn600303/0", "Beat_The_Clock": "dn600200/0", "SherlockHolmes1954": "dn801208/0", "DragnetTheHumanBomb": "dn600308/0", "TheCiscoKidpublicdomain": "dn800305/0", "annieoakleys01": "dn600306/0", "Understandin_2": "dn801202/0", "1951-cry-danger-grito-de-terror-parrish-ve-version-en-espanol": "dn710008.ca.archive.org/0", "TheGeneral": "dn800308/0", "CollegeDays": "dn720402.ca.archive.org/0", "NothingSacred": "dn600309/0", "flight_of_apollo_11": "dn600307/0", "Apollo_8_-_Go_For_TLI": "dn600205/0", "HoustonWeveGotAProblem": "dn800206/0", "Apollo_9__Three_To_Make_Ready": "dn800304/0", "gov.ntis.ava03129vnb1": "dn600306/0", "OzzieHarriet--Chess_Set": "dn600206/0", "richard_diamond_-_1x06_the_chess_player": "dn800201/0", "1925VsevolodPudovkinShakhmatnayaGoryachkaChessFever": "dn801206/0", "Jackie_Robinson_Story_The": "dn600300/0", "MakeRoomForDaddy-TheLittleLeague1955": "dn800308/0", "TheBasketballFix1951": "dn600300/0", "TheAdventuresOfOzzieAndHarriet-BasketballPlayersEp115": "dn800302/0", "Football_Hero--Ozzie-Harriet": "dn710901.ca.archive.org/0", "csalh_000034": "dn710202.ca.archive.org/0", "hi_de_ho": "dn800307/0", "Reet_Petite_and_Gone": "dn800302/0", "black-and-tan-film": "dn801204/0", "st-louis-blues-1929": "dn600203/0", "rock_rock_rock": "dn710301.ca.archive.org/0", "RockBabyRock": "dn711008.ca.archive.org/0", "RickysBigNight": "dn710909.ca.archive.org/0", "Popeye_forPresident": "dn801208/0", "bb_snow_white": "dn800205/0", "superman_the_mechanical_monsters": "dn801201/0", "gullivers_travels1939": "dn801204/0", "bb_minnie_the_moocher": "dn800302/0", "popeye_shuteye_popeye": "dn601202/0", "superman_1941": "dn801208/0", "popeye_patriotic_popeye": "dn600300/0", "sherlockjr1924_201909": "dn800200/0", "middleton_family_worlds_fair_1939": "dn600309/0", "CarnivalofSouls": "dn600308/0", "cco_attackofthegiantleeches": "dn800307/0", "Detour": "dn800203/0", "ScarletStreet": "dn600200/0", "TheStranger_0": "dn800308/0", "kansascityconfidencial": "dn801200/0", "Utah_": "dn600305/0", "AbileneTown": "dn800208/0", "AfricaScreams": "dn800306/0", "SantaClausConquerstheMartians1964": "dn801203/0", "teenagers_from_outerspace": "dn600302/0", "giant_gila_monster": "dn800205/0", "The_Killer_Shrews": "dn800304/0", "lost_world": "dn800301/0", "The_Wasp_Women": "dn600203/0", "dick_tracy_meets_gruesome": "dn600304/0", "DickTracyvsCueball": "dn800305/0", "ThePhantomoftheOpera": "dn600306/0", "his_girl_friday_ipod": "dn601203/0", "Nosferatu1922_58": "ia801809/25", "plan-9-from-outer-space_202009": "dn600305/0", "NightOfTheLivingDead-MPEG": "dn600306/0", "the_brain_that_wouldnt_die_ipod": "dn600303/0", "House_On_Haunted_Hill.avi": "dn800307/0", "Angel.and.the.Badman": "dn600302/0", "RandyRidesAlone": "dn800301/0", "TheTrailBeyond1934": "dn600207/0", "SantaFeTrail1940": "dn800301/0", "Suddenly_1954": "dn801204/0", "doa_ipod": "dn601202/0", "BeatTheDevil1953": "dn600206/0", "TheLittleShopOfHorrors1960_765": "dn600204/0", "STEAMBOATBILLJR.1928BusterKeaton": "dn601206/0", "TheFlyingDeuces360p": "dn600302/0", "RogerCormansTheTerror720p": "dn600203/0", "White_Zombie_ACM": "dn600300/0", "SPIDERBABY1964_0": "ia801905/4", "TheAmazingTransparentMan1960": "dn800203/0", "TheMostDangerousGame": "dn600302/0", "dick_tracys_dilemma": "dn800301/0", "sherlockhomesterrorbynight": "dn601205/0", "the_woman_in_green_1945": "dn600309/0", "JungleBook1942_201701": "dn800208/0", "MercurygeminiapolloOverview": "dn800305/0", "SpaceShuttleLaunchAndLandingHighlights": "dn600301/0", "bb_chess_nuts": "dn800302/0", "ThomasSmithChess": "dn800309/0", "WhatMake1952": "dn600300/0", "WorkingD1957": "dn800307/0", "6240_Lady_and_the_Stock_Exchange_The_01_01_01_04": "dn801207/0", "WhatIsMo1947": "dn800208/0", "Usingthe1947": "dn601209/0", "MakeMine1948": "dn800205/0", "QuevivaMexico": "dn800303/0", "1944-bluebeard-barbazul-edgar-g.-ulmer-ve": "dn800304/0", "1941-lady-scarface-frank-woodruff-ve": "dn600202/0", "elgabinetedeldoctorcaligari1920vose": "dn600204/0", "UnChienAndalou_313": "dn600207/0", "SilentWa1945": "dn600305/0", "gov.archives.arc.649611": "dn601208/0", "306-3105": "dn600302/0", "4099_The_Fundamentals_of_Tennis": "dn800208/0", "4098_Beginning_Tennis": "dn800309/0", "BillTilden-AdvancedTennis": "dn800309/0", "alias-the-champ-republic": "dn600206/0", "univNewsGirlWrestlers": "dn800304/0", "1950-gorgeous-george-vs-larry-moquin-nwa-los-angeles": "dn800309/0", "621211TheJackBennyProgramS13e11JackRefereesAWrestlingMatch": "dn800202/0", "Asked_For_It_1": "dn800300/0", "1929-dick-shikat-vs-toots-mondt": "dn800300/0", "tormented": "dn801206/0", "ManosTheHandsofFate": "dn800304/0", "TheScreamingSkull": "dn801209/0", "Molly_MooCow_and_the_Butterflies_1935": "dn600209/0", "parrotville-post-office-1935": "dn600300/0", "OldMotherHubbardUBIwerksComiColor": "dn601201/0", "PussInBoots1934": "dn801202/0", "TheValiantTailor": "dn600200/0", "spinning-mice-1935": "dn800309/0", "little-lamby-1937": "dn600207/0", "hunky-and-spunky": "dn601207/0", "greedy-humpty-dumpty-1936": "dn600205/0", "BalloonLand": "dn800308/0", "the-parrotville-fire-department-1934": "dn800300/0", "molly-moo-cow-and-rip-van-winkle-1935": "dn800306/0", "EducatedFish-1937": "dn601208/0", "small-fry-1939": "dn600208/0", "Jolly_Fish_1932": "dn600205/0", "Popeye_meetsSinbadtheSailor": "dn601204/0", "the-haunted-ship_1930": "ia800704/15", "MollyMooCowAndRobinsonCrusoe": "dn601202/0", "Peeping_Penguins_1937": "dn800309/0", "hawaiian-birds-1936": "dn800201/0", "ThePlayfulPolarBears-1938": "dn600305/0", "Fiddlesticks1930UbIwerks": "dn800308/0", "BirdsofP1938": "dn801200/0", "Animalsi1937": "dn600204/0", "insect_zoo": "dn800303/0", "Yellowstone_": "dn800303/0", "gov.archives.arc.52645": "dn800306/0", "animals_in_the_service_of_man_1": "dn801206/0", "Bonanza_-_The_Trail_Gang": "dn800304/0", "Beverly_Hillbillies_Ep01_The_Clampetts_Strike_Oil": "dn801200/0", "Bonanza-BitterWater": "dn800307/0", "Beverly_Hillbillies_Ep07_The_Servants": "dn800200/0", "Bonanza_-_Day_Of_Reckoning": "dn600302/0", "BattleOfMidway": "dn801205/0", "MemphisBelle": "dn800300/0", "gov.archives.arc.37448": "dn800303/0", "ToTheShoresOfIwoJima": "dn601204/0", "gov.archives.arc.13113": "dn801202/0", "FURY.IN.THE.PACIFIC": "dn800302/0", "battle_of_san_pietro": "dn800201/0", "Designfo1956": "dn801209/0", "American1958": "dn600308/0", "TouchofM1961": "dn800200/0", "FreedomH1956": "dn600300/0", "StopDriv1959": "dn600303/0", "last_date": "dn800302/0", "HomeEcon1951": "dn801201/0", "DinnerPa1945": "dn601201/0", "FamilyLi1949": "dn600302/0", "YourFami1948": "dn801202/0", "OurChang1957": "dn801203/0", "pdburnsallen": "dn800308/0", "Dreams_Joan": "dn800300/0", "Corliss_The_Cheerleader": "dn601202/0", "My_Little_Margie--Friend_for_Roberta": "dn800300/0", "PrivateSecretary-LittleCaesarofBleekerStreet1956": "dn601201/0", "You_Bet_Your_Life_Groucho": "dn801207/0", "You_Bet_Your_Life_Clock": "dn601204/0", "BeatTheClock13October1951": "dn601201/0", "TruthConsequences1955": "dn800207/0", "Queen_For_A_Day": "ia801509/27", "PeopleAreFunny1958": "dn801205/0", "strikeItRich-26August1955": "dn800202/0", "Dragnet1951": "dn600300/0", "DragnetTheBigHitRunKiller": "dn801208/0", "RacketSquadTheSystem": "dn801208/0", "RacketSquadTheSoftTouch": "dn801209/0", "SherlockHolmes-TheCaseoftheShyBallerina": "dn800206/0", "Mr.AndMrs.NorthFormulaForTrouble": "dn800304/0", "DangerousAssignment-TheBhandaraStory": "dn800309/0", "The_Roy_Rogers_Show_-_Ranch_War": "dn600302/0", "AnnieOakleySanta": "dn600204/0", "the-range-rider": "dn800204/0", "BuffaloBillJr-Firstposse1955": "dn601200/0", "SergeantPrestonOfTheYukon-TheBlackAce": "dn801201/0", "SkyKing-BulletBait": "dn800208/0", "adventuresofchampion": "dn800304/0", "HowdyDoody10July1950": "dn800207/0", "1954circus": "ia800808/20", "Super-Circus_1956": "dn800205/0", "SergeantPrestonOfTheYukon-BlindJustice": "dn800302/0", "OurHospitality_29": "dn800306/0", "ABucketofBlood": "dn800201/0", "BeastFromHauntedCave": "dn601202/0", "Fear_in_the_Night": "dn801207/0", "Hitch_Hiker": "dn600307/0", "He_Walked_By_Night.avi": "dn600309/0", "SagebrushTrail": "dn801202/0", "ParadiseCanyon": "dn800305/0", "UnderWesternStars": "dn801202/0", "jack_and_the_beanstalk_ipod": "dn800301/0", "Sabotage_1936": "dn601208/0", "sportsbeamswrestlingthrills": "dn600202/0", "TheScreamingSkull1958": "dn801208/0", "1941-paper-bullets-balas-de-papel-phil-rosen-ve": "dn721608.ca.archive.org/0", "RocknRollRevue": "dn801201/0", "disorder_in_the_court": "dn600203/0", "malice_in_the_palace": "dn801205/0", "OneWeek512kb": "dn601201/0", "sing_a_song_of_six_pants": "dn600303/0", "brideless_groom": "dn800300/0", "TheRoyRogersShow-OutlawsGirl": "dn800302/0", "the-immigrant-1917": "dn721609.ca.archive.org/0", "Dragnet1951": "dn720705.ca.archive.org/0", "RacketSquadTheSystem": "dn801208/0", "flash_gordon1": "dn600301/0", "flash_gordon2": "dn600301/0", "radarmen1": "dn801209/0", "charade-1963-cary-grant-audrey-hepburn-comedy-mystery-romance-thriller-full-movie": "ia600806/31", "last_time_i_saw_paris": "dn800301/0", "AStarIsBorn": "dn801209/0", "Becky_Sharp_": "dn801205/0", "royal_wedding": "dn801203/0", "till_the_clouds_roll_by": "dn600200/0", "inspector_general_ipod_version": "dn800207/0", "cco_jackandthebeanstalk": "dn601200/0", "Sita_Sings_the_Blues": "dn800305/0", "mclintok_widescreen": "dn801204/0", "One-eyedJacks_220": "dn601209/0", "VengeanceValley": "dn600303/0", "TheBigTrees": "dn601206/0", "ThePaintedHills": "dn600301/0", "Bonanza_pd": "dn801201/0", "TheTerror": "dn800300/0", "Eegah": "dn600309/0", "the-incredibly-strange-creatures-who-stopped-living-and-became-mixed-up-zombies-1964": "dn800304/0", "LastWonanOnEarthColor": "dn600208/0", "FirstSpaceshipOnVenusMPEG": "dn600307/0", "voyage-to-the-prehistoric-planet-1965-classic-movie": "dn600302/0", "BattleBeyondTheSun": "dn800207/0", "VoyagetothePlanetofPrehistoricWomen": "dn601206/0", "the-human-duplicators-1965": "ia902800/19", "women-of-the-prehistoric-planet-1966": "ia903207/29", "TheMagicSword": "dn601207/0", "Hercules_Against_the_Moon_Men": "dn800309/0", "the-magic-voyage-of-sinbad_202606": "ia601509/35", "the_sword_and_the_dragon": "dn801202/0", "mr.-bug-goes-to-town-1941": "dn800301/0", "the-snow-qween": "dn800201/0", "father-frost-morozko-1964-english": "dn600303/0", "santa-claus-1959": "dn801208/0", "casper-the-friendly-ghost-the-complete-collection-1950-59": "dn801201/0", "herman-and-katnip_202409": "dn800302/0", "LittleAudreyInbutterscotchAndSoda1948": "dn800207/0", "Little_Audrey_The_Lost_Dream_1949": "dn800309/0", "Baby_Huey_Quack-A-Doodle-Doo_1950": "dn800309/0", "max-fleischers-color-classics": "dn800208/0", "cosmos-laundromat": "ia800507/3", "agent327operationbarbershop": "dn600307/0", "springblenderopenmoviedownloadlagump3.com": "dn600309/0", "sprite-fright": "dn801207/0", "charge_202601": "ia801604/20", "coffee-run": "ia600101/26", "wing_it": "ia903106/32", "hero_20260106": "ia600403/5", "TheInternetsOwnBoyTheStoryOfAaronSwartz": "dn600206/0", "dom-115578-thestoryofstuff": "dn600303/0", "dom-115579-thestoryofbottledwater": "dn800309/0", "story_of_electronics_vosc": "dn800307/0", "a-fairy-use-tale": "dn800304/0", "Jore_ForgetShorterShowers": "dn601208/0", "rip-a-remix-manifesto-8040182": "dn800204/0", "STEAL_THIS_FILM": "dn800307/0", "StealThisMovieII": "dn600302/0", "Good_Copy_Bad_Copy-film": "dn800300/0", "TpbAfkThePirateBayAwayFromKeyboard": "dn800306/0", "Computer1985_6": "dn600301/0", "games2": "dn600307/0", "games1": "dn800304/0", "CC1308_greatest_games": "dn601208/0", "episode_932": "dn601203/0", "CC1232_internet": "dn600309/0", "episode_1134": "dn800306/0", "windows30": "dn800300/0", "Windows9_2": "dn600307/0", "Showcase2000": "dn800301/0", "NASA_360_program4_HD": "dn600302/0", "NASA_360_program5_HD": "dn801203/0", "NASA_360_program6_HD": "dn800307/0", "NASA_360_program_7_HD": "dn600300/0", "NASA_360_11_HD": "dn600305/0", "NASA_360_15_HD": "dn800306/0", "30MinutesToMars": "dn600302/0", "GMM-10346": "dn600205/0", "ConstellationEarthMoonMars": "dn600202/0", "ISSVideoResourceLifeOnStation720p": "dn601207/0", "NASA_360_program_8_HD": "dn801200/0", "sciencecasts-cool-stars-cTMzkHa8rCI": "dn601200/0", "sciencecasts-what-lies-inside-jupiter-x8DG72R6pqw": "dn801200/0", "FightingLady": "dn801203/0", "TheMemphisBelleAStoryofaFlyingFortress": "dn801200/0", "thunderbolt": "dn800301/0", "ReportFromTheAleutians": "dn801203/0", "WiththeMarinesatTarawa": "dn801208/0", "ThisIsMy1940": "dn801200/0", "ThisIsMy1940_2": "dn601209/0", "BigTrain1950": "dn800308/0", "BigTrain1950_2": "dn800306/0", "6114_Model_Railroad_00_38_04_23": "dn801200/0", "0787_Skyline_New_York_01_00_56_00": "dn800308/0", "Greenwic1960": "dn600309/0", "ThirdAve1950": "dn800306/0", "Unispher1964": "dn800301/0", "0701_Sinclair_at_the_Worlds_Fair": "dn800207/0", "1964NewY1961": "dn801200/0", "FreedomH1956_2": "dn600302/0", "0745HighCountryHoliday04442700": "dn600307/0", "isforAto1953": "dn601208/0", "atom_and_biological_science": "dn801202/0", "WhyStudy1955_2": "dn800200/0", "4084_Plants_Make_Food": "dn800308/0", "0892_Hawaiis_Spectacular_Volcano_Eruptions_01_29_49_00": "dn801200/0", "200436_The_Voice_Beneath_the_Sea": "dn801205/0", "200325_The_Open_Sea": "dn800306/0", "gov.dod.dimoc.25224": "dn801206/0", "0743_Bob_Learns_About_Ocean_Trade_E00073_18_12_32_00": "dn600300/0", "0532_Brighter_Day_in_Your_Kitchen_A": "dn800209/0", "0150_Cooking_Terms_and_What_They_Mean": "dn800203/0", "ColorHar1956": "dn800208/0", "0314_Day_in_the_Life_of_a_Kitchen_A_15_01_07_00": "dn790002.ca.archive.org/0", "JayCanDoIt": "dn600307/0", "gov.fws.aws.1.5": "dn800208/0", "gov.fws.aws.3.3": "dn601203/0", "gov.fws.aws.4.9": "dn801202/0", "gov.fws.aws.1.6": "dn800304/0", "gov.fws.aws.1.2": "dn600308/0", "gov.fws.aws.1.9": "dn600202/0", "gov.fws.aws.3.2": "dn801208/0", "gov.fws.aws.1.3": "dn801204/0"},{"amiga3000":"dn600303/0","DoubleACS_FeehanSoftball0110":"dn600306/0","DoubleACS_Softball0114":"dn600307/0","lvctvcav-ULV_Baseball_vs_Occidental_College_Game_1_2018":"dn800306/0","q30ct-Summer_Baseball_League_Q30_Sports":"dn800305/0","DoubleACS_baseball":"dn600302/0","snafuinfinityHenrysBaseball_111213-CL19":"dn600208/0","snafuinfinityHenrysBaseball_101613-CL19":"dn600309/0","snafuinfinityfootballHIGHSforWeek3-CL19":"dn800304/0","CRC_Flag_Football_Highlights":"dn600309/0","DoubleACS_Football0219":"dn600304/0","DoubleACS_Football0717":"dn600203/0","DoubleACS_Football0118":"dn600300/0","DoubleACS_Football0117":"dn800309/0","casper-the-friendly-ghost-the-complete-series-1950-59-tv-print":"ia803200/16","casper-the-friendly-ghost-harvey-films-prints-of-episodes":"ia903108/34","MemphisBelle":"dn800300/0","DoubleACS_GirlsTennis0317":"dn601203/0","snafuinfinityvsWOBURNhighs_2":"dn600206/0","snafuinfinityfootball_vsWatertown_112218_2":"dn600309/0","WatertownThanksgivingCL19":"dn600300/0","PerformancesAndEvents2022-08-01-MandanBandshellPresentsBisManLittleBigBand":"dn800304/0"});
+var NODES = Object.assign({"DoubleACS_Baseball0221": "dn800309/0", "snafuinfinityhenrys-baseball_051623-steve-lyons2mp4": "dn601201/0", "DoubleACS_Baseball0722": "dn800301/0", "DoubleACS_Baseball0622": "dn801201/0", "DoubleACS_Baseball0422": "dn601204/0", "DoubleACS_Baseball0122": "dn801207/0", "DoubleACS_Baseball0522": "dn801200/0", "DoubleACS_Baseball0322": "dn600301/0", "DoubleACS_Baseball0222": "dn600300/0", "DoubleACS_Baseball0213": "dn600208/0", "DoubleACS_Baseball0413": "dn600308/0", "DoubleACS_Baseball0713": "dn600206/0", "DoubleACS_Baseball0612": "dn801205/0", "DoubleACS_Baseball0708": "dn800304/0", "DoubleACS_Baseball0208": "dn800205/0", "DoubleACS_Baseball0508": "dn600304/0", "baseball_vsWilmington_060415-CL19_201607": "dn601207/0", "baseball_vsDanvers_060616-CL19": "dn801200/0", "baseball_vsLexington_051315-CL19": "dn800303/0", "baseball_vsDanvers_060815-CL19": "dn600207/0", "lvctvcav-ULV_Baseball_vs_CMS_2019_-_Game_1": "dn600307/0", "humboldt_crabs_vs_b52_bombers_game_2019-06-25": "dn801201/0", "Ottawa_Rapidz_Vs_Brockton_Rox_09Aug2008": "dn600302/0", "Ottawa_Rapidz_VS_Quebec_Capitales_18May2008": "dn800304/0", "Ottawa_Rapidz_Vs_NJ_Jackels_22May2008": "dn800305/0", "DoubleACS_Softball0622": "dn800300/0", "DoubleACS_Softball0322": "dn801208/0", "DoubleACS_Softball0422": "dn600201/0", "DoubleACS_Softball0122": "dn601201/0", "DoubleACS_Softball0522": "dn601202/0", "lvctvcav-ULV_Softball_vs_Pomona-Pitzer_2019_Game_2": "dn801203/0", "DoubleACS_Softball0212": "dn601204/0", "DoubleACS_Softball0314": "dn800303/0", "DoubleACS_Softball0213": "dn800205/0", "DoubleACS_Softball0414": "dn800305/0", "DoubleACS_Softball0113": "dn600305/0", "softball_vsWoburn_051115-CL19": "dn600206/0", "DoubleACS_BaseballGodsInScandal": "dn801204/0", "LatinNightsTheBaseballJourneyOfIsabelAlvarez": "dn800306/0", "snafuinfinityHenrysBaseball_041414-CL19": "dn800201/0", "snafuinfinityHenrysBaseball_031214-CL19": "dn600304/0", "DoubleACS_BaseballOpeningDay2017": "dn600203/0", "negro-league-baseball-1946-academy-film-archive": "dn800301/0", "baseball-instructional-series-02": "dn801206/0", "gov.archives.arc.28759": "dn600300/0", "gov.archives.arc.28761": "dn801204/0", "ectvma-Baseball_Fundamentals": "dn800209/0", "cohca-Hawthorne_Youth_Summer_Clinics_-_Batter-Up_101_-_Baseball_Fundamentals_EPISODE_1": "dn600209/0", "E4PittmanVSCourt": "dn800207/0", "E10NorrisVSZodiak": "dn600306/0", "E8TraversvsHadley": "dn600204/0", "E7BADvsTEAMIOU": "dn800308/0", "E9MarianiVSMaverick": "dn800204/0", "SHOWCASE1": "dn801205/0", "SHOWCASE002": "dn801203/0", "Showcase003": "dn600305/0", "TheShowcase4": "dn600303/0", "showcase5": "dn800204/0", "EMERGEshowcase6": "dn800307/0", "powerhousewrestling2": "dn600301/0", "powerhousewrestlingsturbridge": "dn600303/0", "Powerhouse_Wrestling_-_Salute_To_Troops_-_9-17-2005": "dn601202/0", "phwdoomsday2006": "dn800205/0", "powerhousewrestlingmayheminmay": "dn601207/0", "powerhousewrestling3": "dn801200/0", "Royal82015Part1": "dn600206/0", "Royal82015Part2": "dn600308/0", "Xtreme2FullShow": "dn800305/0", "BDWMeltdown2015": "dn600308/0", "DoubleACS_wrestling3": "dn601201/0", "DoubleACS_Wrestling05": "dn601208/0", "DoubleACS_wrestling4": "dn601205/0", "ucwrestling3": "dn801201/0", "dom-69085-showcastingthebandwrestlingjac": "dn800302/0", "Bermudian_Springs_at_Biglerville_-_High_School_Wrestling_-_1_28_2016": "dn801204/0", "Boiling_Springs_at_Bermudian_Springs_-_High_School_Wrestling_-_1_17_2015": "dn801200/0", "WrestlingBrendanGTournament012014": "dn801201/0", "cmscpav-Boiling_Springs_at_Bermudian_-_Wrestling_-_1_26_2019": "dn600308/0", "Big_Springs_at_Bermudian_Springs_-_Wrestling_-_1_20_2018": "dn600205/0", "OHSAA_State_Wrestling_Tournament_-_Finals_-_March_11_1995": "dn800306/0", "OHSAA_State_Wrestling_Championships_-_March_3_2001": "dn600201/0", "OHSAA_State_Wrestling_Tournament_-_Finals_-_March_12_1994": "dn800300/0", "WCT7368": "dn601206/0", "MN_State_AAA_Individual_Wrestling_Tournament": "dn800308/0", "NCC_vs._Augustana_College_Wrestling": "dn601207/0", "women-wrestling-kansas-city-1994": "dn800303/0", "wrestling_lmeadowsVSbmurphy": "dn800203/0", "sttvmi-Female_Wrestling_-_Just_Another_Match": "dn800308/0", "hctvmn-HCTV_SPORTS_-_Hastings_Girls_Wrestling_vs_Apple_Valley_Eagles_Holmen_Vikings_Triangular_12": "ia803102/34", "dctvoh-Battle_at_the_Fort_Girls_Wrestling_Tournament_Defiance_Community_TV_Sports": "ia801907/17", "popeye_private_eye_popeye": "dn800301/0", "popeye_i_dont_scare": "dn600300/0", "Popeye_Nearlyweds": "dn600205/0", "Popeye_Cooking_With_Gags_1954": "dn600308/0", "popeye_taxi-turvey": "dn800201/0", "Popeye_Assault_and_Flattery_1956": "dn600206/0", "Popeye_Gopher_Spinach_1954": "dn800308/0", "bb_and_grampy": "dn800303/0", "bb_bamboo_isle": "dn801208/0", "bb_and_the_little_king": "dn600306/0", "bb_be_human": "dn801206/0", "Betty_Boop_for_President_1932": "dn601206/0", "bb_betty_in_blunderland": "dn801205/0", "bb_chess_nuts": "dn800302/0", "superman_electric_earthquake": "dn800201/0", "superman_eleventh_hour": "dn601204/0", "superman_the_mad_scientist": "dn800208/0", "Superman_The_Magnetic_Telescope": "dn600300/0", "superman_terror_on_the_midway": "dn600209/0", "superman_arctic_giant": "dn600305/0", "superman_bulleteers": "dn800304/0", "MightyMouseCollection": "dn800304/0", "HeckleAndJeckleTheater": "dn601204/0", "HeckleAndJeckleInSteepleJacks": "dn800206/0", "felix-the-cat-1959": "dn600305/0", "colonelbleep_s1": "dn800304/0", "clutchcargocartooonscollection": "dn800305/0", "SpaceAngelCartoonsCollection": "dn600303/0", "thenew3stoogestv": "dn801207/0", "the_new_three_stooges_aloha_ha_ha": "dn600303/0", "noveltoons-pd": "ia800500/33", "BabyHueyPestPupilX264": "dn601209/0", "herman-and-katnip_202409": "dn800302/0", "booby_traps": "dn801206/0", "private_snafu_spies": "dn801203/0", "home_front": "dn800203/0", "Pvt.SNAFU.Gripes": "dn800207/0", "private_snafu_camouflage": "dn601208/0", "PrivateSnafuSnafuperman": "ia801907/14", "Pvt.SNAFU.FightingTools": "dn800306/0", "rhfairytales": "dn800200/0", "PuppetoonThunderboltTheWondercolt": "dn800204/0", "MakeMine1948": "dn800205/0", "GoingPla1948": "dn600305/0", "CaseofSp1940": "dn600209/0", "6309_Man-Made_Miracles_01_17_41_20": "dn601203/0", "oswaldbrightlights": "dn800304/0", "the-hash-shop-1930-480p-1": "dn600303/0", "empty-socks-1927": "dn600300/0", "hungry-hoboes-1928": "dn800302/0", "Caminandes1LlamaDrama": "dn600203/0", "Caminandes2GranDillama": "dn801206/0", "CaminandesLlamigos": "dn800304/0", "GlassHalf1080p": "dn800307/0", "the-adventures-of-pow-wow-20-episodes-color": "dn600201/0", "FunnyCompanyChocolate": "dn600207/0", "nutty-squirrels-present": "dn601205/0", "casper-the-friendly-ghost-the-complete-collection-1950-59": "dn801201/0", "max-fleischers-color-classics": "dn800208/0", "OzzieHarriet--Chess_Set": "dn600206/0", "ThomasSmithChess": "dn800309/0", "1925VsevolodPudovkinShakhmatnayaGoryachkaChessFever": "dn801206/0", "Understanding_Chess_-_Episode_1": "dn800302/0", "Understanding_Chess_-_Episode_2": "dn600301/0", "cosmaca-Chess_for_Beginners": "dn600300/0", "cosmaca-Chess_lesson_-_openings": "dn600307/0", "ChessIsAliveAndWellInFoxboro": "dn800303/0", "County_Chronicles_-_Chess_Club_at_the_Santee_Library": "dn600308/0", "PartiallyRestoredVideoEventsFromTheApollo11Mission": "dn800200/0", "MercuryGeminiApolloHdResourceReel": "dn800308/0", "gov.archives.arc.7500": "dn601206/0", "gov.archives.arc.45017": "dn600307/0", "the-space-shuttle-narrated-by-william-shatner-SvaG0xDdP8g": "dn600307/0", "ShuttleMirHistory": "dn800305/0", "SpaceShuttleLaunchingOurDreams": "dn601200/0", "ShuttleShowcaseSts-1": "dn600305/0", "SpaceShuttleAtlantisRetrospective": "dn600300/0", "LaunchingOurDreamsAShuttleRetrospective": "dn601204/0", "sciencecasts-solar-eclipse-in-the-usa-tBtZ54cKj3o": "dn800305/0", "sciencecasts-summer-meteor-shower-He2kGMRMjPk": "dn800309/0", "sciencecasts-visit-to-pluto-mrD8gjnwMcg": "dn801203/0", "sciencecasts-alien-matter-in-the-solar-system-mxh57wwJonI": "dn800305/0", "sciencecasts-the-great-lakes-of-europa-0-Knwsw2fSI": "dn800309/0", "sciencecasts-secret-lives-of-solar-flares-N0_QB0kWhVo": "dn600305/0", "NASA_360_program_9_HD": "dn800301/0", "NASA_360_program_10_HD": "dn801205/0", "NASA_360_Program_16_HD": "dn800201/0", "NASA_360_17_HD": "dn600309/0", "StarWreckInThePirkining": "dn601203/0", "ALonelyPlaceForDying": "dn600305/0", "valkaama": "dn800304/0", "the-tunnel-2011_202602": "ia800406/0", "HealthYo1953": "dn600309/0", "Sleepfor1950": "dn600202/0", "EatforHe1954": "dn600303/0", "Exercise1949": "dn801200/0", "BodyCare1948": "dn801206/0", "wonder_of_our_body": "dn600305/0", "SchoolRules": "dn600307/0", "HowQuiet1953": "dn601204/0", "LetsBeGo1953": "dn800306/0", "Practici1953": "dn800301/0", "WhatAbou1958": "dn600207/0", "Maintain1947": "dn600306/0", "Survival1951": "dn601201/0", "AtomicAl1951": "dn600306/0", "MedicalA1950": "dn600300/0", "living_with_the_atom": "dn801200/0", "AtomicPo1958": "dn800308/0", "atom_goes_to_sea": "dn800309/0", "Miracles1960": "dn800306/0", "UncleJim1963": "dn601204/0", "Poultryo1937": "dn800202/0", "agriculture_usa": "dn800306/0", "ScienceAndAg": "dn600307/0", "LetsVisitAPoultryFarm": "dn601202/0", "MenSteel1960": "dn801206/0", "OilforAl1949": "dn801203/0", "ThisIsth1957": "dn600203/0", "GreaterG1953": "dn600300/0", "RingofSt1941": "dn801205/0", "DetroitC1965": "dn801204/0", "Arteries1941": "dn801202/0", "PalmourS1957": "dn600201/0", "DynamicA1956": "dn800307/0", "Rocheste1963": "dn600303/0", "OurHomeT1954_2": "dn600209/0", "OneGotFa1963": "dn800305/0", "bicycle_safety": "dn800201/0", "safety_with_animals": "dn600303/0", "0872_Safety_Belt_for_Susie_05_45_39_00": "dn600305/0", "Cooking-KitchenSafety": "dn600308/0", "1005_Safety_Patrol_1955_10_15_41_00": "dn600300/0", "Usingthe1947": "dn601209/0", "WhatIsMo1947": "dn800208/0", "HowtoKee1949": "dn801203/0", "WhatIsBu1948": "dn600304/0", "ItsEvery1954": "dn800200/0", "Competition_and_Big_Business": "dn600200/0", "BirdDogs1940": "dn601208/0", "0808_Bird_Circus_05_49_18_00": "dn600309/0", "Birds_That_Eat_Fish": "dn800308/0", "201124_Birds_In_Your_Backyard": "dn801205/0", "6174_Birds_of_North_America_21_57_01_08": "dn600305/0", "animals_in_the_service_of_man_2": "dn800303/0", "201295_Baby_Animals": "dn800304/0", "6119_Zoo_in_Manhattan_01_33_34_20": "dn600309/0", "0960HousekeepingAtTheZoo": "dn800308/0", "CanAnimalsThink": "dn601203/0", "AnimalsOfTheArctic": "dn800306/0", "ant_city": "dn800308/0", "BeeCity1951": "dn801209/0", "GoodbyeM1959_2": "dn600302/0", "SpiderEngine": "dn600202/0", "ButterflyMystery": "dn801202/0", "0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00": "dn801208/0", "SpringCo1952": "dn600301/0", "0630_You_and_the_Weather": "dn600303/0", "CloudsandWeather": "dn601201/0", "OurWeather1955": "dn601206/0", "WhyIsTheWeather": "dn800300/0", "0453_Waterfowl_in_the_Spring_01_47_10_00": "dn600305/0", "Visionin1957": "dn600200/0", "NavajoCa1954": "dn801203/0", "DesertVe1958": "dn601208/0", "MightyCo1947": "dn801205/0", "Storyofa1954": "dn801206/0", "Forestry1946": "dn600309/0", "gov.ntis.ava19377vnb1": "dn600208/0", "gov.fws.aws.2.3": "dn600308/0", "gov.fws.aws.2.5": "dn800303/0", "gov.fws.aws.1.7": "dn800200/0", "gov.fws.aws.2.8": "dn801202/0", "gov.fws.aws.3.4": "dn801205/0", "DoubleACS_Football0619": "dn801208/0", "DoubleACS_Football0419": "dn800202/0", "DoubleACS_Football0119": "dn600204/0", "DoubleACS_Football0319": "dn601207/0", "DoubleACS_Football0519": "dn800202/0", "football_vsStoneham_090916_2-CL19": "dn801207/0", "FootballFoxboroWarrorsVs.MansfieldHornets1985": "dn600304/0", "FootballFoxboroWarrorsVs.MansfieldHornets1991": "dn601204/0", "FootballFoxboroWarriorsVs.MansfieldHornets2003": "dn600301/0", "FootballFoxboroWarriorsVs.MansfieldHornets2006": "dn801202/0", "FootballFoxboroWarrorsVs.MansfieldHornets1996": "dn801206/0", "DoubleACS_BoysBBall0218": "dn800305/0", "DoubleACS_BoysBBall0318": "dn801205/0", "DoubleACS_BoysBBall0118": "dn801204/0", "DoubleACS_BoysBBall0419": "dn800203/0", "DoubleACS_BoysBBall1119": "dn601205/0", "DoubleACS_GirlsBBall0518": "dn800203/0", "DoubleACS_GirlsBBall0219": "dn801200/0", "DoubleACS_GirlsBBall0418": "dn600306/0", "DoubleACS_GirlsBBall0119": "dn800301/0", "DoubleACS_GirlsBBall0318": "dn800207/0", "DoubleACS_GirlsTennis0417": "dn601203/0", "DoubleACS_BoysTennis0117": "dn800305/0", "DoubleACS_GirlsTennis0217": "dn800309/0", "DoubleACS_BoysTennis0217": "dn601200/0", "DoubleACS_BoysTennis0317": "dn801208/0", "mmu-tennis-05202021": "dn600300/0", "4098_Beginning_Tennis": "dn800309/0", "4099_The_Fundamentals_of_Tennis": "dn800208/0", "gov.archives.arc.649611": "dn601208/0", "306-3105": "dn600302/0"},{"ItsAllin1954": "dn601204/0", "CC517_commodore_64": "dn801208/0", "Computer1984_4": "dn800308/0", "TheMacin1985": "dn800306/0", "Amigaand1985": "dn800207/0", "virtualreali": "dn800208/0", "CC1301_windows_95": "dn801200/0", "CC605_apple_ii_forever": "dn800209/0", "Newwebsi01": "dn800206/0", "NewWebSi02": "dn800301/0", "HotNewWe01_3": "dn600208/0", "BigBuckBunny_124": "dn710604.ca.archive.org/0", "Sintel": "dn601208/0", "Tears-of-Steel": "dn710301.ca.archive.org/0", "ElephantsDream": "dn600306/0", "NASA_360_program1_HD": "dn800300/0", "NASA_360_program2_HD": "dn800307/0", "NASA_360_program3_HD": "dn601204/0", "NASA_360_12_HD": "dn801203/0", "NASA_360_14_HD": "dn600209/0", "NASA_360_13_HD": "dn800301/0", "film-plan-9-from-outer-space": "ia800809/20", "buster-keaton-sherlock-jr.-1924": "ia803105/11", "JungleBook": "dn801206/0", "cc-small-fry-512-k-512kb": "dn600208/0", "Popeye_Out_of_the_Punch_1956": "dn800307/0", "Popeye_Floor_Flusher_1954": "dn601204/0", "GoodSpor1950": "dn600307/0", "03xx86EXvYoNTc2etsbFENuvcEqB3F": "dn601201/0", "NewsPara1942": "dn600305/0", "autobiography_of_a_jeep": "dn600200/0", "CombatAm1945": "dn801204/0", "DDayMinu1945": "dn601202/0", "Birthoft1945": "dn800300/0", "Chevrole1936_3": "dn800204/0", "Chevrole1937_2": "dn800300/0", "Chevrole1938": "dn800208/0", "Wonderfu1960": "dn801200/0", "ybylcollection": "dn600304/0", "whatsMyLine": "dn801200/0", "Game_Show_Lucille_Ball": "dn600303/0", "Beat_The_Clock": "dn600200/0", "SherlockHolmes1954": "dn801208/0", "DragnetTheHumanBomb": "dn600308/0", "TheCiscoKidpublicdomain": "dn800305/0", "annieoakleys01": "dn600306/0", "Understandin_2": "dn801202/0", "1951-cry-danger-grito-de-terror-parrish-ve-version-en-espanol": "dn710008.ca.archive.org/0", "TheGeneral": "dn800308/0", "CollegeDays": "dn720402.ca.archive.org/0", "NothingSacred": "dn600309/0", "flight_of_apollo_11": "dn600307/0", "Apollo_8_-_Go_For_TLI": "dn600205/0", "HoustonWeveGotAProblem": "dn800206/0", "Apollo_9__Three_To_Make_Ready": "dn800304/0", "gov.ntis.ava03129vnb1": "dn600306/0", "OzzieHarriet--Chess_Set": "dn600206/0", "richard_diamond_-_1x06_the_chess_player": "dn800201/0", "1925VsevolodPudovkinShakhmatnayaGoryachkaChessFever": "dn801206/0", "Jackie_Robinson_Story_The": "dn600300/0", "MakeRoomForDaddy-TheLittleLeague1955": "dn800308/0", "TheBasketballFix1951": "dn600300/0", "TheAdventuresOfOzzieAndHarriet-BasketballPlayersEp115": "dn800302/0", "Football_Hero--Ozzie-Harriet": "dn710901.ca.archive.org/0", "csalh_000034": "dn710202.ca.archive.org/0", "hi_de_ho": "dn800307/0", "Reet_Petite_and_Gone": "dn800302/0", "black-and-tan-film": "dn801204/0", "st-louis-blues-1929": "dn600203/0", "rock_rock_rock": "dn710301.ca.archive.org/0", "RockBabyRock": "dn711008.ca.archive.org/0", "RickysBigNight": "dn710909.ca.archive.org/0", "Popeye_forPresident": "dn801208/0", "bb_snow_white": "dn800205/0", "superman_the_mechanical_monsters": "dn801201/0", "gullivers_travels1939": "dn801204/0", "bb_minnie_the_moocher": "dn800302/0", "popeye_shuteye_popeye": "dn601202/0", "superman_1941": "dn801208/0", "popeye_patriotic_popeye": "dn600300/0", "sherlockjr1924_201909": "dn800200/0", "middleton_family_worlds_fair_1939": "dn600309/0", "CarnivalofSouls": "dn600308/0", "cco_attackofthegiantleeches": "dn800307/0", "Detour": "dn800203/0", "ScarletStreet": "dn600200/0", "TheStranger_0": "dn800308/0", "kansascityconfidencial": "dn801200/0", "Utah_": "dn600305/0", "AbileneTown": "dn800208/0", "AfricaScreams": "dn800306/0", "SantaClausConquerstheMartians1964": "dn801203/0", "teenagers_from_outerspace": "dn600302/0", "giant_gila_monster": "dn800205/0", "The_Killer_Shrews": "dn800304/0", "lost_world": "dn800301/0", "The_Wasp_Women": "dn600203/0", "dick_tracy_meets_gruesome": "dn600304/0", "DickTracyvsCueball": "dn800305/0", "ThePhantomoftheOpera": "dn600306/0", "his_girl_friday_ipod": "dn601203/0", "Nosferatu1922_58": "ia801809/25", "plan-9-from-outer-space_202009": "dn600305/0", "NightOfTheLivingDead-MPEG": "dn600306/0", "the_brain_that_wouldnt_die_ipod": "dn600303/0", "House_On_Haunted_Hill.avi": "dn800307/0", "Angel.and.the.Badman": "dn600302/0", "RandyRidesAlone": "dn800301/0", "TheTrailBeyond1934": "dn600207/0", "SantaFeTrail1940": "dn800301/0", "Suddenly_1954": "dn801204/0", "doa_ipod": "dn601202/0", "BeatTheDevil1953": "dn600206/0", "TheLittleShopOfHorrors1960_765": "dn600204/0", "STEAMBOATBILLJR.1928BusterKeaton": "dn601206/0", "TheFlyingDeuces360p": "dn600302/0", "RogerCormansTheTerror720p": "dn600203/0", "White_Zombie_ACM": "dn600300/0", "SPIDERBABY1964_0": "ia801905/4", "TheAmazingTransparentMan1960": "dn800203/0", "TheMostDangerousGame": "dn600302/0", "dick_tracys_dilemma": "dn800301/0", "sherlockhomesterrorbynight": "dn601205/0", "the_woman_in_green_1945": "dn600309/0", "JungleBook1942_201701": "dn800208/0", "MercurygeminiapolloOverview": "dn800305/0", "SpaceShuttleLaunchAndLandingHighlights": "dn600301/0", "bb_chess_nuts": "dn800302/0", "ThomasSmithChess": "dn800309/0", "WhatMake1952": "dn600300/0", "WorkingD1957": "dn800307/0", "6240_Lady_and_the_Stock_Exchange_The_01_01_01_04": "dn801207/0", "WhatIsMo1947": "dn800208/0", "Usingthe1947": "dn601209/0", "MakeMine1948": "dn800205/0", "QuevivaMexico": "dn800303/0", "1944-bluebeard-barbazul-edgar-g.-ulmer-ve": "dn800304/0", "1941-lady-scarface-frank-woodruff-ve": "dn600202/0", "elgabinetedeldoctorcaligari1920vose": "dn600204/0", "UnChienAndalou_313": "dn600207/0", "SilentWa1945": "dn600305/0", "gov.archives.arc.649611": "dn601208/0", "306-3105": "dn600302/0", "4099_The_Fundamentals_of_Tennis": "dn800208/0", "4098_Beginning_Tennis": "dn800309/0", "BillTilden-AdvancedTennis": "dn800309/0", "alias-the-champ-republic": "dn600206/0", "univNewsGirlWrestlers": "dn800304/0", "1950-gorgeous-george-vs-larry-moquin-nwa-los-angeles": "dn800309/0", "621211TheJackBennyProgramS13e11JackRefereesAWrestlingMatch": "dn800202/0", "Asked_For_It_1": "dn800300/0", "1929-dick-shikat-vs-toots-mondt": "dn800300/0", "tormented": "dn801206/0", "ManosTheHandsofFate": "dn800304/0", "TheScreamingSkull": "dn801209/0", "Molly_MooCow_and_the_Butterflies_1935": "dn600209/0", "parrotville-post-office-1935": "dn600300/0", "OldMotherHubbardUBIwerksComiColor": "dn601201/0", "PussInBoots1934": "dn801202/0", "TheValiantTailor": "dn600200/0", "spinning-mice-1935": "dn800309/0", "little-lamby-1937": "dn600207/0", "hunky-and-spunky": "dn601207/0", "greedy-humpty-dumpty-1936": "dn600205/0", "BalloonLand": "dn800308/0", "the-parrotville-fire-department-1934": "dn800300/0", "molly-moo-cow-and-rip-van-winkle-1935": "dn800306/0", "EducatedFish-1937": "dn601208/0", "small-fry-1939": "dn600208/0", "Jolly_Fish_1932": "dn600205/0", "Popeye_meetsSinbadtheSailor": "dn601204/0", "the-haunted-ship_1930": "ia800704/15", "MollyMooCowAndRobinsonCrusoe": "dn601202/0", "Peeping_Penguins_1937": "dn800309/0", "hawaiian-birds-1936": "dn800201/0", "ThePlayfulPolarBears-1938": "dn600305/0", "Fiddlesticks1930UbIwerks": "dn800308/0", "BirdsofP1938": "dn801200/0", "Animalsi1937": "dn600204/0", "insect_zoo": "dn800303/0", "Yellowstone_": "dn800303/0", "gov.archives.arc.52645": "dn800306/0", "animals_in_the_service_of_man_1": "dn801206/0", "Bonanza_-_The_Trail_Gang": "dn800304/0", "Beverly_Hillbillies_Ep01_The_Clampetts_Strike_Oil": "dn801200/0", "Bonanza-BitterWater": "dn800307/0", "Beverly_Hillbillies_Ep07_The_Servants": "dn800200/0", "Bonanza_-_Day_Of_Reckoning": "dn600302/0", "BattleOfMidway": "dn801205/0", "MemphisBelle": "dn800300/0", "gov.archives.arc.37448": "dn800303/0", "ToTheShoresOfIwoJima": "dn601204/0", "gov.archives.arc.13113": "dn801202/0", "FURY.IN.THE.PACIFIC": "dn800302/0", "battle_of_san_pietro": "dn800201/0", "Designfo1956": "dn801209/0", "American1958": "dn600308/0", "TouchofM1961": "dn800200/0", "FreedomH1956": "dn600300/0", "StopDriv1959": "dn600303/0", "last_date": "dn800302/0", "HomeEcon1951": "dn801201/0", "DinnerPa1945": "dn601201/0", "FamilyLi1949": "dn600302/0", "YourFami1948": "dn801202/0", "OurChang1957": "dn801203/0", "pdburnsallen": "dn800308/0", "Dreams_Joan": "dn800300/0", "Corliss_The_Cheerleader": "dn601202/0", "My_Little_Margie--Friend_for_Roberta": "dn800300/0", "PrivateSecretary-LittleCaesarofBleekerStreet1956": "dn601201/0", "You_Bet_Your_Life_Groucho": "dn801207/0", "You_Bet_Your_Life_Clock": "dn601204/0", "BeatTheClock13October1951": "dn601201/0", "TruthConsequences1955": "dn800207/0", "Queen_For_A_Day": "ia801509/27", "PeopleAreFunny1958": "dn801205/0", "strikeItRich-26August1955": "dn800202/0", "Dragnet1951": "dn600300/0", "DragnetTheBigHitRunKiller": "dn801208/0", "RacketSquadTheSystem": "dn801208/0", "RacketSquadTheSoftTouch": "dn801209/0", "SherlockHolmes-TheCaseoftheShyBallerina": "dn800206/0", "Mr.AndMrs.NorthFormulaForTrouble": "dn800304/0", "DangerousAssignment-TheBhandaraStory": "dn800309/0", "The_Roy_Rogers_Show_-_Ranch_War": "dn600302/0", "AnnieOakleySanta": "dn600204/0", "the-range-rider": "dn800204/0", "BuffaloBillJr-Firstposse1955": "dn601200/0", "SergeantPrestonOfTheYukon-TheBlackAce": "dn801201/0", "SkyKing-BulletBait": "dn800208/0", "adventuresofchampion": "dn800304/0", "HowdyDoody10July1950": "dn800207/0", "1954circus": "ia800808/20", "Super-Circus_1956": "dn800205/0", "SergeantPrestonOfTheYukon-BlindJustice": "dn800302/0", "OurHospitality_29": "dn800306/0", "ABucketofBlood": "dn800201/0", "BeastFromHauntedCave": "dn601202/0", "Fear_in_the_Night": "dn801207/0", "Hitch_Hiker": "dn600307/0", "He_Walked_By_Night.avi": "dn600309/0", "SagebrushTrail": "dn801202/0", "ParadiseCanyon": "dn800305/0", "UnderWesternStars": "dn801202/0", "jack_and_the_beanstalk_ipod": "dn800301/0", "Sabotage_1936": "dn601208/0", "sportsbeamswrestlingthrills": "dn600202/0", "TheScreamingSkull1958": "dn801208/0", "1941-paper-bullets-balas-de-papel-phil-rosen-ve": "dn721608.ca.archive.org/0", "RocknRollRevue": "dn801201/0", "disorder_in_the_court": "dn600203/0", "malice_in_the_palace": "dn801205/0", "OneWeek512kb": "dn601201/0", "sing_a_song_of_six_pants": "dn600303/0", "brideless_groom": "dn800300/0", "TheRoyRogersShow-OutlawsGirl": "dn800302/0", "the-immigrant-1917": "dn721609.ca.archive.org/0", "Dragnet1951": "dn720705.ca.archive.org/0", "RacketSquadTheSystem": "dn801208/0", "flash_gordon1": "dn600301/0", "flash_gordon2": "dn600301/0", "radarmen1": "dn801209/0", "charade-1963-cary-grant-audrey-hepburn-comedy-mystery-romance-thriller-full-movie": "ia600806/31", "last_time_i_saw_paris": "dn800301/0", "AStarIsBorn": "dn801209/0", "Becky_Sharp_": "dn801205/0", "royal_wedding": "dn801203/0", "till_the_clouds_roll_by": "dn600200/0", "inspector_general_ipod_version": "dn800207/0", "cco_jackandthebeanstalk": "dn601200/0", "Sita_Sings_the_Blues": "dn800305/0", "mclintok_widescreen": "dn801204/0", "One-eyedJacks_220": "dn601209/0", "VengeanceValley": "dn600303/0", "TheBigTrees": "dn601206/0", "ThePaintedHills": "dn600301/0", "Bonanza_pd": "dn801201/0", "TheTerror": "dn800300/0", "Eegah": "dn600309/0", "the-incredibly-strange-creatures-who-stopped-living-and-became-mixed-up-zombies-1964": "dn800304/0", "LastWonanOnEarthColor": "dn600208/0", "FirstSpaceshipOnVenusMPEG": "dn600307/0", "voyage-to-the-prehistoric-planet-1965-classic-movie": "dn600302/0", "BattleBeyondTheSun": "dn800207/0", "VoyagetothePlanetofPrehistoricWomen": "dn601206/0", "the-human-duplicators-1965": "ia902800/19", "women-of-the-prehistoric-planet-1966": "ia903207/29", "TheMagicSword": "dn601207/0", "Hercules_Against_the_Moon_Men": "dn800309/0", "the-magic-voyage-of-sinbad_202606": "ia601509/35", "the_sword_and_the_dragon": "dn801202/0", "mr.-bug-goes-to-town-1941": "dn800301/0", "the-snow-qween": "dn800201/0", "father-frost-morozko-1964-english": "dn600303/0", "santa-claus-1959": "dn801208/0", "casper-the-friendly-ghost-the-complete-collection-1950-59": "dn801201/0", "herman-and-katnip_202409": "dn800302/0", "LittleAudreyInbutterscotchAndSoda1948": "dn800207/0", "Little_Audrey_The_Lost_Dream_1949": "dn800309/0", "Baby_Huey_Quack-A-Doodle-Doo_1950": "dn800309/0", "max-fleischers-color-classics": "dn800208/0", "cosmos-laundromat": "ia800507/3", "agent327operationbarbershop": "dn600307/0", "springblenderopenmoviedownloadlagump3.com": "dn600309/0", "sprite-fright": "dn801207/0", "charge_202601": "ia801604/20", "coffee-run": "ia600101/26", "wing_it": "ia903106/32", "hero_20260106": "ia600403/5", "TheInternetsOwnBoyTheStoryOfAaronSwartz": "dn600206/0", "dom-115578-thestoryofstuff": "dn600303/0", "dom-115579-thestoryofbottledwater": "dn800309/0", "story_of_electronics_vosc": "dn800307/0", "a-fairy-use-tale": "dn800304/0", "Jore_ForgetShorterShowers": "dn601208/0", "rip-a-remix-manifesto-8040182": "dn800204/0", "STEAL_THIS_FILM": "dn800307/0", "StealThisMovieII": "dn600302/0", "Good_Copy_Bad_Copy-film": "dn800300/0", "TpbAfkThePirateBayAwayFromKeyboard": "dn800306/0", "Computer1985_6": "dn600301/0", "games2": "dn600307/0", "games1": "dn800304/0", "CC1308_greatest_games": "dn601208/0", "episode_932": "dn601203/0", "CC1232_internet": "dn600309/0", "episode_1134": "dn800306/0", "windows30": "dn800300/0", "Windows9_2": "dn600307/0", "Showcase2000": "dn800301/0", "NASA_360_program4_HD": "dn600302/0", "NASA_360_program5_HD": "dn801203/0", "NASA_360_program6_HD": "dn800307/0", "NASA_360_program_7_HD": "dn600300/0", "NASA_360_11_HD": "dn600305/0", "NASA_360_15_HD": "dn800306/0", "30MinutesToMars": "dn600302/0", "GMM-10346": "dn600205/0", "ConstellationEarthMoonMars": "dn600202/0", "ISSVideoResourceLifeOnStation720p": "dn601207/0", "NASA_360_program_8_HD": "dn801200/0", "sciencecasts-cool-stars-cTMzkHa8rCI": "dn601200/0", "sciencecasts-what-lies-inside-jupiter-x8DG72R6pqw": "dn801200/0", "FightingLady": "dn801203/0", "TheMemphisBelleAStoryofaFlyingFortress": "dn801200/0", "thunderbolt": "dn800301/0", "ReportFromTheAleutians": "dn801203/0", "WiththeMarinesatTarawa": "dn801208/0", "ThisIsMy1940": "dn801200/0", "ThisIsMy1940_2": "dn601209/0", "BigTrain1950": "dn800308/0", "BigTrain1950_2": "dn800306/0", "6114_Model_Railroad_00_38_04_23": "dn801200/0", "0787_Skyline_New_York_01_00_56_00": "dn800308/0", "Greenwic1960": "dn600309/0", "ThirdAve1950": "dn800306/0", "Unispher1964": "dn800301/0", "0701_Sinclair_at_the_Worlds_Fair": "dn800207/0", "1964NewY1961": "dn801200/0", "FreedomH1956_2": "dn600302/0", "0745HighCountryHoliday04442700": "dn600307/0", "isforAto1953": "dn601208/0", "atom_and_biological_science": "dn801202/0", "WhyStudy1955_2": "dn800200/0", "4084_Plants_Make_Food": "dn800308/0", "0892_Hawaiis_Spectacular_Volcano_Eruptions_01_29_49_00": "dn801200/0", "200436_The_Voice_Beneath_the_Sea": "dn801205/0", "200325_The_Open_Sea": "dn800306/0", "gov.dod.dimoc.25224": "dn801206/0", "0743_Bob_Learns_About_Ocean_Trade_E00073_18_12_32_00": "dn600300/0", "0532_Brighter_Day_in_Your_Kitchen_A": "dn800209/0", "0150_Cooking_Terms_and_What_They_Mean": "dn800203/0", "ColorHar1956": "dn800208/0", "0314_Day_in_the_Life_of_a_Kitchen_A_15_01_07_00": "dn790002.ca.archive.org/0", "JayCanDoIt": "dn600307/0", "gov.fws.aws.1.5": "dn800208/0", "gov.fws.aws.3.3": "dn601203/0", "gov.fws.aws.4.9": "dn801202/0", "gov.fws.aws.1.6": "dn800304/0", "gov.fws.aws.1.2": "dn600308/0", "gov.fws.aws.1.9": "dn600202/0", "gov.fws.aws.3.2": "dn801208/0", "gov.fws.aws.1.3": "dn801204/0"},{"amiga3000":"dn600303/0","DoubleACS_FeehanSoftball0110":"dn600306/0","DoubleACS_Softball0114":"dn600307/0","lvctvcav-ULV_Baseball_vs_Occidental_College_Game_1_2018":"dn800306/0","q30ct-Summer_Baseball_League_Q30_Sports":"dn800305/0","DoubleACS_baseball":"dn600302/0","snafuinfinityHenrysBaseball_111213-CL19":"dn600208/0","snafuinfinityHenrysBaseball_101613-CL19":"dn600309/0","snafuinfinityfootballHIGHSforWeek3-CL19":"dn800304/0","CRC_Flag_Football_Highlights":"dn600309/0","DoubleACS_Football0219":"dn600304/0","DoubleACS_Football0717":"dn600203/0","DoubleACS_Football0118":"dn600300/0","DoubleACS_Football0117":"dn800309/0","casper-the-friendly-ghost-the-complete-series-1950-59-tv-print":"ia803200/16","casper-the-friendly-ghost-harvey-films-prints-of-episodes":"ia903108/34","MemphisBelle":"dn800300/0","DoubleACS_GirlsTennis0317":"dn601203/0","snafuinfinityvsWOBURNhighs_2":"dn600206/0","snafuinfinityfootball_vsWatertown_112218_2":"dn600309/0","WatertownThanksgivingCL19":"dn600300/0","PerformancesAndEvents2022-08-01-MandanBandshellPresentsBisManLittleBigBand":"dn800304/0","mactvmiv-Sports_Attack_S13E5_-_Mt._Pleasant_Drillers_Softball":"dn710903.ca.archive.org/0","050109_SB_Feature_HighlightsVsBYU":"dn601203/0","mhtvmav-Football_Highlights_MHS_vs_C.C._9-2-22":"dn711203.ca.archive.org/0","WCT18124":"dn800303/0"});
 
 /* Build 24: channels are renumbered cleanly in guide-section order
    (CH 2 upward), color-coded by category. Nothing removed: the
@@ -1888,15 +1988,22 @@ CHANNELS.forEach(function(ch){
     var yt=s[2].indexOf("yt:")===0?s[2].slice(3):null;
     var hls=s[2].indexOf("hls:")===0?s[2].slice(4):null;
     /* Schedule duration trims the end-credit tail, so joining in
-       progress never lands a viewer on a black credit roll: the
-       next show starts before the credits do. Live streams and
-       very short clips keep their full length. */
-    var tail=hls?0:(s[4]>=900?75:(s[4]>=420?45:(s[4]>=240?25:0)));
-    /* Optional head trim (tuple field 7): seconds of black/logo/
-       credit-card intro skipped entirely, so joining in progress
-       — or starting as a silent swap — lands on moving picture
-       and music, never a black intro card (CH 124, build 37). */
-    var head=hls?0:(s[6]||0);
+       progress never lands a viewer on a credit roll: the next
+       show starts before the credits do. Build 39 widened the
+       trims after end-credits landings were seen on CH 4/33/88/
+       125 — features now end a full 2-3 minutes before the file
+       does. Tuple field 8 overrides the tail for one show.
+       Live streams and very short clips keep their full length. */
+    var tail=hls?0:((s.length>7&&s[7]!=null)?s[7]
+      :(s[4]>=1800?180:(s[4]>=900?120:(s[4]>=420?60:(s[4]>=240?35:(s[4]>=120?20:(s[4]>=80?12:0)))))));
+    /* Head trim (tuple field 7 overrides): seconds of black/logo/
+       title-card intro skipped entirely, so joining in progress
+       — or starting as a silent swap — lands on actual program
+       content, never a title card or silent-film intertitle
+       (CH 124 build 37; CH 76/88 build 39). Shows without an
+       explicit trim get a default past their opening titles. */
+    var head=(hls||yt)?0:((s.length>6&&s[6]!=null)?s[6]
+      :(s[4]>=900?60:(s[4]>=420?25:0)));
     return {title:s[0], year:s[1], id:s[2], file:s[3], dur:s[4], head:head, schedDur:s[4]-tail-head, desc:s[5], ch:ch, yt:yt, hls:hls,
       url:yt?null:(hls?hls:(node?("https://"+(node.split("/")[0].indexOf(".")>=0?node.split("/")[0]:node.split("/")[0]+".us.archive.org")+"/"+node.split("/")[1]+"/items/"+encodeURIComponent(s[2])+"/"+path)
               :("https://archive.org/download/"+encodeURIComponent(s[2])+"/"+path))),
@@ -2365,11 +2472,13 @@ function showPoster(show){
   /* Never leave the previous show's poster (its title card) on
      screen while the new one loads — that is how a flip could
      briefly show one refuge's title over another's listing.
-     Clear first, reveal only when this show's poster is ready
-     and it is still the show being tuned. */
+     Clear the picture, but keep the slate itself up: its color
+     gradient covers the screen instantly, so a flip or a
+     between-shows join never sits on a black frame (CH 25/61)
+     while the new poster loads behind it. */
   posterWanted=show.poster;
-  posterFx.classList.remove("show");
   posterFx.removeAttribute("src");
+  posterFx.classList.add("show");
   var want=show.poster, pre=new Image();
   pre.onload=function(){
     if(posterWanted!==want||!state.show||state.show.poster!==want)return;
@@ -2555,18 +2664,29 @@ function fastPoolFor(ch){
     curated=function(t){return t.indexOf("Casper")===0;};
   else if(ch.call==="WW2COLOR"){ curatedMax=2600;
     curated=function(t){return t==="To the Shores of Iwo Jima"||t==="The Memphis Belle";}; }
-  else if(ch.call==="SOFTNOW"||ch.call==="SOFTCL"||ch.call==="BALLCOL")
+  /* Build 38: softball swaps only to actual softball — the old
+     shared ballfield pool put Baseball Opening Day parade
+     footage on CH 29 under a softball listing. Each softball
+     channel has its own short softball title in its rotation
+     (head-trimmed past the soccer-ball station intro on CH 29),
+     so the same-channel swap and this pool agree. College &
+     Summer Baseball keeps only actual college/summer games —
+     no Opening Day parade titles there either. */
+  else if(ch.call==="SOFTNOW")
+    curated=function(t){return t==="Softball: Mt. Pleasant Drillers Tryouts";};
+  else if(ch.call==="SOFTCL")
+    curated=function(t){return t==="Softball Highlights: SDSU vs BYU";};
+  else if(ch.call==="BALLCOL")
     curated=function(t){return t==="Summer Baseball League - Q30 Sports"
-      ||t==="Ottawa Rapidz vs Brockton Rox 2008"
-      ||t==="Baseball Opening Day 2017"
-      ||t==="Youth Baseball Opening Day 2007";};
+      ||t==="Ottawa Rapidz vs Brockton Rox 2008";};
   /* Build 37: each football channel swaps only to its own
      disjoint highlights — no title is pooled (or scheduled) on
      more than one of CH 90/91/92, so adjacent channels can
      never play or list the same program at the same time. */
   else if(ch.call==="FOOTBALL")
     curated=function(t){return t==="BHS Varsity Football Highlights"
-      ||t==="BHS Varsity Football: Marauders vs Woburn Highlights";};
+      ||t==="BHS Varsity Football: Marauders vs Woburn Highlights"
+      ||t==="Football Highlights: Marblehead Magicians vs Concord-Carlisle";};
   else if(ch.call==="FOOTNOW")
     curated=function(t){return t==="CRC Flag Football Highlights";};
   else if(ch.call==="FOOTCL")
@@ -2582,6 +2702,26 @@ function fastPoolFor(ch){
   else if(ch.call==="RETRO"||ch.call==="90sNET"||ch.call==="TECHTV"||ch.call==="ARCADE")
     curated=function(t){return t.indexOf("Computer Chronicles")===0
       ||t.indexOf("Net Cafe")===0;};
+  /* Build 38 pool purge: topic-locked channels that used to
+     fall through to the generic cartoon shorts (or, for Trains,
+     to car/home/science section-mates) now swap only on-topic.
+     JF Transit swaps to railroad films if the embed ever dies,
+     never a cartoon; Cine en Español swaps only to its own
+     Spanish-language shorts; Basketball Classics only to its
+     own basketball shorts. */
+  else if(ch.call==="TRAINS"||ch.call==="JF")
+    curated=function(t){return t==="Model Railroad"
+      ||t==="The Big Train (Part I)"||t==="The Big Train (Part II)"
+      ||t==="This Is My Railroad (Part I)"
+      ||t==="This Is My Railroad (Part II)";};
+  else if(ch.call==="ESPAÑOL")
+    curated=function(t){return t==="Peligro: Motosierra"
+      ||t==="Un momento puede cambiar la vida";};
+  else if(ch.call==="HOOPS")
+    curated=function(t){return t==="The Fabulous Harlem Globetrotters"
+      ||t==="Good Sportsmanship";};
+  else if(ch.call==="TENNISNOW"||ch.call==="TENNISCL")
+    curated=function(t){return t==="Finneytown High School Tennis Highlights";};
   if(curated){
     var seen={};
     CHANNELS.forEach(function(c){ c.shows.forEach(function(sh){
@@ -2617,13 +2757,18 @@ function fastPoolFor(ch){
   });
   pool=pool.filter(function(sh){return !airing[sh.title];});
   pool.sort(function(a,b){return a.dur-b.dur;});
-  if(pool.length)return pool;
-  /* Sections with no shorts (color movies, news): curated loud,
+  /* Build 38: a curated/topic-locked channel NEVER falls
+     through to the generic shorts below — an empty on-topic
+     pool means a quiet re-tune of the scheduled show, not a
+     cartoon on Softball or Jazz. The generic shorts remain
+     only for feature sections with no shorts of their own. */
+  if(pool.length||curated||birdPool)return pool;
+  /* Sections with no shorts (color movies): curated loud,
      bright, fast-starting color shorts, probed audible. */
   ["Coffee Run","Wing It!","Agent 327: Operation Barbershop",
    "The New Three Stooges: Dizzy Doodlers"].forEach(function(t){
     CHANNELS.forEach(function(c){ c.shows.forEach(function(sh){
-      if(sh.title===t&&pool.indexOf(sh)<0)pool.push(sh);
+      if(sh.title===t&&pool.indexOf(sh)<0&&!airing[sh.title])pool.push(sh);
     }); });
   });
   return pool;
@@ -2945,7 +3090,7 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
       ytFrame.classList.remove("show");
       setTimeout(function(){ if(token===tuneToken&&ytTuned()){ ytReveal(); ytSyncSound(); ytRetrySound(); } },5000);
     }
-    ytShield.classList.add("show"); ytFrame.title=show.ch.name; ytWarmHoldUntil=Date.now()+120000;
+    ytShield.classList.add("show"); ytFrame.title=show.title; ytWarmHoldUntil=Date.now()+120000;
     /* TUNING only if the picture actually takes a moment, and never
        overwriting a recovery message already on screen. */
     clearTimeout(tuningTimer);
@@ -3104,6 +3249,11 @@ function updateNowBar(){
   badge.style.setProperty("--cat",ch.color);
   document.getElementById("modeBadge").textContent=state.paused?"⏸ PAUSED":"● LIVE";
   document.getElementById("nowTitle").textContent=s.title;
+  /* Player + page title rename with the show, every swap path:
+     listing, now-bar and title can never name different shows. */
+  document.title=s.title+" · CH "+ch.num+" · Channel Guide";
+  video.title=s.title;
+  if(typeof ytFrame!=="undefined"&&ytFrame)ytFrame.title=s.title;
   document.getElementById("nowMeta").textContent=s.hls?("● LIVE · "+ch.name):(s.year+" · "+fmtDur(s.dur)+" · "+ch.name);
   document.getElementById("nowDesc").textContent=s.desc;
   document.getElementById("tEnd").textContent=s.hls?"Live now":"Ends "+fmtTime(new Date(state.progEnd*1000));
@@ -3112,9 +3262,16 @@ function updateNowBar(){
   var prog=programAt(ch, state.progEnd+1);
   if(state.backup&&prog.start<state.progEnd)
     prog={show:prog.show,idx:prog.idx,start:state.progEnd,end:prog.end};
-  var names=[], cur=prog;
-  for(var i=0;i<3;i++){
-    names.push("<b>"+esc(cur.show.title)+"</b> "+fmtTime(new Date(cur.start*1000)));
+  /* Up next never repeats the show in the picture or lists the
+     same title twice in a row (CH 52): after a silent swap the
+     scheduled rotation can line the same title up again right
+     behind itself, so walk forward past any repeat. */
+  var names=[], cur=prog, lastTitle=s.title, guard=0;
+  while(names.length<3&&guard++<ch.shows.length*2+3){
+    if(cur.show.title!==lastTitle){
+      names.push("<b>"+esc(cur.show.title)+"</b> "+fmtTime(new Date(cur.start*1000)));
+      lastTitle=cur.show.title;
+    }
     var ni=(cur.idx+1)%ch.shows.length;
     cur={show:ch.shows[ni],idx:ni,start:cur.end,end:cur.end+ch.shows[ni].schedDur};
   }
@@ -3123,6 +3280,13 @@ function updateNowBar(){
 }
 function tickProgress(){
   if(!state.show)return;
+  /* Rename self-heal (build 38): if any path ever changed the
+     picture without renaming, the now-bar and guide catch up
+     within a second — a listing never disagrees with the
+     picture for longer than that, on any channel. */
+  if(document.getElementById("nowTitle").textContent!==state.show.title){
+    updateNowBar(); renderGuide();
+  }
   var now=Date.now()/1000, left=state.progEnd-now;
   if(state.paused){
     /* Frozen. The channel keeps airing without you — no rollover
@@ -3136,7 +3300,11 @@ function tickProgress(){
     tune(state.chIdx,{quiet:true}); return;
   }
   if(left<240){
-    queueWarm(programAt(CHANNELS[state.chIdx],state.progEnd+1).show,true);pumpWarm();
+    var nextShow=programAt(CHANNELS[state.chIdx],state.progEnd+1).show;
+    queueWarm(nextShow,true);pumpWarm();
+    /* Preload the next show's slate picture too, so the join
+       between shows dissolves poster-to-poster, never to black. */
+    if(nextShow.poster){ var preImg=new Image(); preImg.src=nextShow.poster; }
   }
   document.getElementById("tLeft").textContent=state.show.hls?"● Live — joined in progress":(left>90?Math.round(left/60)+" min left":Math.max(0,Math.round(left))+" sec left");
 }
@@ -3157,16 +3325,24 @@ function renderGuide(){
       var ch=CHANNELS[ci];
       var cur=programAt(ch,now), nxt=programAt(ch,cur.end+1);
       cur.ci=ci;
-      if(ci===state.chIdx&&state.backup&&state.show){
-        /* After a silent swap the guide names what is actually
-           playing, even when the swap came from another channel
-           in the section — title and times match the picture. */
+      if(ci===state.chIdx&&state.show){
+        /* Build 38 rename-on-swap guarantee: the tuned row
+           ALWAYS names the show actually in the player —
+           scheduled, same-channel swap, cross-channel swap,
+           paused, every path, no flag to forget. Title and
+           times match the picture, on every channel. */
         var owner=CHANNELS.indexOf(state.show.ch);
         cur={show:state.show,ci:owner>=0?owner:ci,
              idx:state.show.ch.shows.indexOf(state.show),
              start:state.progStart,end:state.progEnd};
         nxt=programAt(ch,cur.end+1);
         if(nxt.start<cur.end)nxt={show:nxt.show,idx:nxt.idx,start:cur.end,end:nxt.end};
+      }
+      /* The next cell never repeats the title in the now cell. */
+      var guardN=0;
+      while(nxt.show.title===cur.show.title&&guardN++<ch.shows.length){
+        var nni=(nxt.idx+1)%ch.shows.length;
+        nxt={show:ch.shows[nni],idx:nni,start:nxt.end,end:nxt.end+ch.shows[nni].schedDur};
       }
       html+='<div class="row'+(ci===state.chIdx?" tuned":"")+'" style="--cat:'+ch.color+'">';
       html+='<button type="button" class="chcell" data-tune="'+ci+'" aria-label="Flip to channel '+ch.num+', '+esc(ch.name)+'">'
@@ -3194,7 +3370,10 @@ rowsEl.addEventListener("click",function(e){
     var ch=CHANNELS[+parts[0]], show=ch&&ch.shows[+parts[1]];
     if(!show)return;
     var start=+prog.getAttribute("data-start"), end=+prog.getAttribute("data-end"), now=Date.now()/1000;
-    if(state.backup&&show===state.show&&now>=start&&now<end){
+    if(show===state.show){
+      /* The show in the player (scheduled or swapped in):
+         tapping its listing never flips away to its home
+         channel or locks it — it is what's on. */
       if(state.paused)playToLive();
       else document.getElementById("screenSlot").scrollIntoView({behavior:"smooth",block:"start"});
       return;
