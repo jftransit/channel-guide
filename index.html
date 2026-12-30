@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="build" content="29" />
+<meta name="build" content="30" />
 <meta http-equiv="Cache-Control" content="no-cache" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta name="theme-color" content="#0a1e63" />
@@ -420,7 +420,37 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
 "use strict";
-/* Build 29 — 5 AM flip fixes. CH 104: watermarked PeriscopeFilm
+/* Build 30 — 5:50 AM flip fixes. TUNING root cause: brief/
+   creeping movement cleared the 12s cap, so a later stall re-armed
+   a fresh 12s and TUNING sat past the cap on CH 38; movement now
+   only hides TUNING, the flip deadline (11s) stands and TUNING
+   stays down after it until the next flip. Swap deadlines
+   tightened (scheduled 4-5s, backup 3s, live news 4.5s). Archive
+   branding out: CH 97 Arthur Claims the Gold (National Archives
+   card), CH 117/118/119 master.intros titles (Prelinger/Internet
+   Archive credit card at 0:00, confirmed on frame grab), CH 33
+   display title stripped to Negro League Baseball 1946, archive
+   wording stripped from CH 32/111 descriptions; backup pool now
+   excludes master.intros/gov.archives/near-silent titles (backups
+   start at 0:00). Near-silent measured out (volumedetect):
+   CH 32 MLB 1946 -66.1 dB + Tigers 1929 -61.7, CH 33 gov reels
+   -62.9/-65.7, CH 118 Bird Dogs -56.1 + Birds of North America
+   -62.8, CH 97 Beginning Tennis -61.4 — these were the silent
+   baseball-pool swaps. CH 39 band/concert show out (the dark
+   concert picture swapped onto CH 38); EMERGE color matches in
+   on CH 36/38/39 as fast same-channel backups. CH 65 Oswald
+   B&W out -> Early Toons in Color (Bunny Mooning/Chicken a La
+   King, -23.9/-27.5 dB). CH 66 1080p slow starters out, Coffee
+   Run/Wing It! in (-12.2/-11.2 dB). CH 75/92 gained short color
+   backups (Raggedy Ann -22.5, Popeye Football Hero -25.8).
+   CH 131 B&W Third Avenue El out, Technicolor Middleton World's
+   Fair in (-18.9 dB). CH 12 Chicago / CH 20 Minnesota kept: no
+   legal faster actual-news stream found (WGN/KARE live only via
+   station apps/sites, no direct official HLS); CBS filler at
+   night remains a known gap. B&W classic channels (Noir, Cinema,
+   Betty, Jazz...) kept as-is per lineup; color share raised on
+   the flagged mislabeled/slow channels above.
+   Build 29 — 5 AM flip fixes. CH 104: watermarked PeriscopeFilm
    title out, NASA's Time of Apollo in (color, -25.3 dB); silent
    Mercury/Gemini/Apollo resource reel (-91 dB) out, Apollo 8:
    Go for TLI in (-26.4 dB). Rest of CH 104 is NASA/gov.archives,
@@ -580,7 +610,7 @@
    seconds, then a silent swap.
    Bump this number (and the build meta tag) on every deploy so
    phones holding a stale cached copy can tell. */
-var BUILD=29;
+var BUILD=30;
 function isPhone(){
   return (window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)
     ||window.innerWidth<=980
@@ -963,6 +993,7 @@ var CHANNELS = [
   ["Mr. Bug Goes to Town",1941,"mr.-bug-goes-to-town-1941","Mr. Bug Goes to Town (1941).mp4",4665,"Fleischer's color cartoon feature about Hoppity the grasshopper and the bug village in danger."],
   ["The Snow Queen",1957,"the-snow-qween","the snow qween.mp4",3606,"The beloved Soviet animated fairy tale: Gerda journeys north to rescue Kai from the Snow Queen."],
   ["Father Frost",1964,"father-frost-morozko-1964-english","Father Frost Morozko (1964) English.mp4",4603,"A Russian fairy tale in color: kind Nastenka, a wicked stepmother, and Father Frost himself."],
+  ["Raggedy Ann: The Enchanted Square",1947,"noveltoons-pd","noveltoons-pd/019 The Enchanted Square - Raggedy Ann (1947-05-09).mp4",577,"Raggedy Ann in a color storybook cartoon."],
   ["Santa Claus",1959,"santa-claus-1959","SantaClaus1959.ia.mp4",5689,"Santa battles the devil Pitch for the souls of Earth's children in this Mexican color Christmas fantasy."]
  ]},
  {num:43, call:"CASPER", name:"Casper & Friends", shows:[
@@ -1060,7 +1091,7 @@ var CHANNELS = [
  {num:54, call:"NYC&ROAD", name:"New York & Road Trip in Color", shows:[
   ["Skyline New York",1956,"0787_Skyline_New_York_01_00_56_00","0787_Skyline_New_York_01_00_56_00_3mb.mp4",1554,"A color tour of 1950s Manhattan: skyscrapers, bridges and the skyline from the water."],
   ["Greenwich Village Sunday",1960,"Greenwic1960","Greenwic1960_512kb.mp4",749,"A Sunday in Greenwich Village, 1960: artists, cafes and street life in color."],
-  ["Third Avenue El",1950,"ThirdAve1950","ThirdAve1950_512kb.mp4",634,"Riding Manhattan's Third Avenue elevated before it came down."],
+  ["The Middleton Family at the World's Fair",1939,"middleton_family_worlds_fair_1939","middleton_family_at_the_worlds_fair_1939_512kb.mp4",3284,"A Technicolor trip to the 1939 New York World's Fair."],
   ["The Unisphere: Biggest World on Earth",1964,"Unispher1964","Unispher1964_512kb.mp4",850,"Building the Unisphere, the giant steel globe of the 1964 New York World's Fair, in color."],
   ["Sinclair at the World's Fair",1965,"0701_Sinclair_at_the_Worlds_Fair","0701_Sinclair_at_the_Worlds_Fair_M05793_17_12_06_00_3mb.mp4",840,"Dinosaurs and futuristic exhibits at the 1965 World's Fair, in color."],
   ["1964 New York World's Fair Report",1961,"1964NewY1961","1964NewY1961_512kb.mp4",1620,"Lowell Thomas previews the 1964 New York World's Fair and its futuristic pavilions, in color."],
@@ -1076,8 +1107,7 @@ var CHANNELS = [
   ["Hawaii's Spectacular Volcano Eruptions",1960,"0892_Hawaiis_Spectacular_Volcano_Eruptions_01_29_49_00","0892_Hawaiis_Spectacular_Volcano_Eruptions_01_29_49_00_3mb.mp4",1012,"Kilauea erupts: lava fountains and flows in color."]
  ]},
  {num:56, call:"OCEAN", name:"Ocean & Wild Earth", shows:[
-  ["The Voice Beneath the Sea",1956,"200436_The_Voice_Beneath_the_Sea","200436_The_Voice_Beneath_the_Sea_master.intros.mp4",865,"Listening to the ocean: underwater sound and the creatures that make it."],
-  ["The Open Sea",1968,"200325_The_Open_Sea","200325_The_Open_Sea_master.intros.mp4",353,"Life in the open ocean, from plankton to predators, in color."],
+  ["Birds That Eat Fish",1952,"Birds_That_Eat_Fish","0850_Birds_That_Eat_Fish_04_47_48_00_3mb.mp4",376,"Pelicans, gulls and other water birds fishing the coast, in color."],
   ["Oceanographic Research with the Cousteau Diving Saucer",1966,"gov.dod.dimoc.25224","gov.dod.dimoc.25224_512kb.mp4",1590,"Cousteau's diving saucer explores the deep. A U.S. government production."],
   ["Bob Learns About Ocean Trade",1953,"0743_Bob_Learns_About_Ocean_Trade_E00073_18_12_32_00","0743_Bob_Learns_About_Ocean_Trade_E00073_18_12_32_00_3mb.mp4",660,"A boy learns how ships and ports move goods around the world, in color."]
  ]},
@@ -1139,21 +1169,18 @@ var CHANNELS = [
   ["Baseball Opening Day 2017",2017,"DoubleACS_BaseballOpeningDay2017","DoubleACS_BaseballOpeningDay2017.mp4",1068,"Baseball documentaries and talk shows, openly licensed."],
  ]},
  {num:0, call:"WORLDSER", name:"World Series & Diamond Newsreels", shows:[
-  ["1934 World Series",1934,"fc-fc-3601","fc-fc-3601.ia.mp4",404,"World Series and ballpark newsreels from U.S. government and Ford film archives."],
-  ["1934 World Series",1934,"fc-fc-3604","fc-fc-3604.ia.mp4",231,"World Series and ballpark newsreels from U.S. government and Ford film archives."],
-  ["[1934 WORLD SERIES]",1934,"fc-fc-4133","fc-fc-4133.ia.mp4",265,"World Series and ballpark newsreels from U.S. government and Ford film archives."],
-  ["[MAJOR LEAGUE BASEBALL]",1946,"fc-fc-4797","fc-fc-4797.ia.mp4",237,"World Series and ballpark newsreels from U.S. government and Ford film archives."],
-  ["ALL OUT FOR BASEBALL",1947,"fc-fc-4507","fc-fc-4507.ia.mp4",753,"World Series and ballpark newsreels from U.S. government and Ford film archives."],
-  ["ALL OUT FOR BASEBALL!",1947,"fc-fc-4460","fc-fc-4460.ia.mp4",522,"World Series and ballpark newsreels from U.S. government and Ford film archives."],
-  ["[DETROIT TIGERS BASEBALL GAME]",1929,"fc-fc-435","fc-fc-435.mp4",177,"World Series and ballpark newsreels from U.S. government and Ford film archives."],
+  ["1934 World Series",1934,"fc-fc-3601","fc-fc-3601.ia.mp4",404,"World Series and ballpark newsreels, joined in progress."],
+  ["1934 World Series",1934,"fc-fc-3604","fc-fc-3604.ia.mp4",231,"World Series and ballpark newsreels, joined in progress."],
+  ["1934 World Series: Game Film",1934,"fc-fc-4133","fc-fc-4133.ia.mp4",265,"World Series and ballpark newsreels, joined in progress."],
+  ["All Out for Baseball",1947,"fc-fc-4507","fc-fc-4507.ia.mp4",753,"World Series and ballpark newsreels, joined in progress."],
+  ["All Out for Baseball: Part 2",1947,"fc-fc-4460","fc-fc-4460.ia.mp4",522,"World Series and ballpark newsreels, joined in progress."],
  ]},
  {num:0, call:"BALLLEG", name:"Legends, Negro Leagues & Training", shows:[
-  ["Negro League Baseball 1946 Academy Film Archive","Classic","negro-league-baseball-1946-academy-film-archive","Negro League Baseball 1946 Academy Film Archive.ia.mp4",484,"Negro Leagues film, legends and how-to-play training films."],
+  ["Negro League Baseball 1946",1946,"negro-league-baseball-1946-academy-film-archive","Negro League Baseball 1946 Academy Film Archive.ia.mp4",484,"Negro Leagues film, legends and how-to-play training films."],
   ["Baseball: Pitching, 1960 - 16mm",1960,"baseball-instructional-series-02","BaseballInstructionalSeries-02.mp4",705,"Negro Leagues film, legends and how-to-play training films."],
-  ["Selected scenes of past and present sport personalities - Part 1",1951,"gov.archives.arc.28759","gov.archives.arc.28759_512kb.mp4",470,"Negro Leagues film, legends and how-to-play training films."],
-  ["Selected scenes of past and present sport personalities - Part 3",1960,"gov.archives.arc.28761","gov.archives.arc.28761_512kb.mp4",545,"Negro Leagues film, legends and how-to-play training films."],
   ["Baseball Fundamentals",2018,"ectvma-Baseball_Fundamentals","Baseball_Fundamentals.mp4",423,"Negro Leagues film, legends and how-to-play training films."],
   ["Hawthorne Youth Summer Clinics: Batter-Up 101 - Baseball Fundamentals (EPISODE 1)",2020,"cohca-Hawthorne_Youth_Summer_Clinics_-_Batter-Up_101_-_Baseball_Fundamentals_EPISODE_1","Hawthorne_Youth_Summer_Clinics_-_Batter-Up_101_-_Baseball_Fundamentals_EPISODE_1.mp4",255,"Negro Leagues film, legends and how-to-play training films."],
+  ["Baseball Opening Day 2017",2017,"DoubleACS_BaseballOpeningDay2017","DoubleACS_BaseballOpeningDay2017.mp4",1068,"Opening Day baseball in color, plus Negro Leagues film and training classics."],
  ]},
  {num:0, call:"INDIE1", name:"Indie Wrestling: EMERGE Matches", shows:[
   ["EMERGE Wrestling: [EMERGE4 April 11 2015] Joe PIttman vs Trevor Court",2015,"E4PittmanVSCourt","EMERGE3 04.11.2015 JOE PITTMAN vs TREVOR COURT.mp4",821,"Modern independent wrestling matches in color, released by the promotion (CC)."],
@@ -1169,6 +1196,7 @@ var CHANNELS = [
   ["EMERGE Wrestling Showcase [ep004 01|17|2016]",2016,"TheShowcase4","EMERGE Wrestling Showcase [ep004 01-17-2016].mp4",1463,"Weekly independent wrestling TV in color, released by the promotion (CC)."],
   ["EMERGE Wrestling Showcase [ep005 01|24|2016]",2015,"showcase5","showcase5a.mp4",1445,"Weekly independent wrestling TV in color, released by the promotion (CC)."],
   ["EMERGE Wrestling Showcase [ep006 01|31|2016]",2016,"EMERGEshowcase6","EMERGE Wrestling Showcase [ep006 01-31-2016].mp4",2135,"Weekly independent wrestling TV in color, released by the promotion (CC)."],
+  ["EMERGE Wrestling: Owen Travers vs Jeremy Hadley",2015,"E8TraversvsHadley","EMERGE8 09.05.2015 Jeremy Hadley vs Owen Travers.mp4",1034,"Modern independent wrestling matches in color, released by the promotion (CC)."],
  ]},
  {num:0, call:"POWERH", name:"Powerhouse Wrestling", shows:[
   ["Powerhouse Wrestling + Chris' Corner 2",2003,"powerhousewrestling2","powerhousewrestling2.mp4",7026,"Independent wrestling from 2003-2006 on community television (CC)."],
@@ -1183,13 +1211,14 @@ var CHANNELS = [
   ["Black Diamond Wrestling Presents Royal 8 2015 Part 2",2015,"Royal82015Part2","Royal8Part2.mp4",3751,"Independent wrestling events from 2015 in color (CC)."],
   ["Black Diamond Wrestling - Xtreme 2",2015,"Xtreme2FullShow","Xtreme2FullShow.mp4",5424,"Independent wrestling events from 2015 in color (CC)."],
   ["Black Diamond Wrestling Meltdown 2015",2015,"BDWMeltdown2015","BDWMeltdownFullShow.mp4",4845,"Independent wrestling events from 2015 in color (CC)."],
+  ["EMERGE Wrestling: Joe Pittman vs Trevor Court",2015,"E4PittmanVSCourt","EMERGE3 04.11.2015 JOE PITTMAN vs TREVOR COURT.mp4",821,"Modern independent wrestling matches in color, released by the promotion (CC)."],
  ]},
  {num:0, call:"COMWRES", name:"Community Wrestling TV", shows:[
   ["The New World Wrestling 22008",2008,"DoubleACS_wrestling3","DoubleACS_wrestling3.mp4",5682,"Local independent wrestling on community television (CC)."],
   ["New World Wrestling 05/2008",2008,"DoubleACS_Wrestling05","DoubleACS_Wrestling05.mp4",6000,"Local independent wrestling on community television (CC)."],
   ["The New World Wrestling 4/08",2008,"DoubleACS_wrestling4","DoubleACS_wrestling4.mp4",5738,"Local independent wrestling on community television (CC)."],
   ["Unified Championship Wrestling #3",2006,"ucwrestling3","UnifiedChampionshipWrestling3.mp4",3406,"Local independent wrestling on community television (CC)."],
-  ["Showcasting the band Wrestling Jacob and other bands",2011,"dom-69085-showcastingthebandwrestlingjac","innervisionep27wrestlingjakobs_512kb.mp4",1798,"Local independent wrestling on community television (CC)."],
+  ["EMERGE Wrestling: Lennox Norris vs Zodiak",2015,"E10NorrisVSZodiak","EMERGE10 11.14.2015 LENNOX NORRIS vs ZODIAK.mp4",1038,"Modern independent wrestling matches in color, released by the promotion (CC)."],
  ]},
  {num:0, call:"HSWRES", name:"High School Wrestling", shows:[
   ["Bermudian Springs @ Biglerville - High School Wrestling - 1/28/2016",2016,"Bermudian_Springs_at_Biglerville_-_High_School_Wrestling_-_1_28_2016","Bermudian_Springs_at_Biglerville_-_High_School_Wrestling_-_1_28_2016.mp4",6329,"High-school wrestling tournaments and duals in color (CC)."],
@@ -1338,17 +1367,17 @@ var CHANNELS = [
   ["Case of Spring Fever, A",1940,"CaseofSp1940","CaseofSp1940_512kb.mp4",496,"Sponsored animated films about American life, in color."],
   ["Man-Made Miracles","Classic","6309_Man-Made_Miracles_01_17_41_20","6309_Man-Made_Miracles_01_17_41_20_3mb.mp4",634,"Sponsored animated films about American life, in color."],
  ]},
- {num:0, call:"OSWALD", name:"Oswald & Early Toons", shows:[
-  ["Oswald the Lucky Rabbit in Bright Lights (1928)",1928,"oswaldbrightlights","015 Bright Lights.mp4",450,"Oswald the Lucky Rabbit and early cartoon stars, 1920s."],
-  ["the hash shop - Oswald the lucky rabbit (1930)",1930,"the-hash-shop-1930-480p-1","THE HASH SHOP (1930) (480p) (1).ia.mp4",363,"Oswald the Lucky Rabbit and early cartoon stars, 1920s."],
+ {num:0, call:"OSWALD", name:"Early Toons in Color", shows:[
+  ["Bunny Mooning",1937,"max-fleischers-color-classics","Bunny Mooning COLOR CLASSIC.mp4",383,"Early cartoon stars in Fleischer Color Classics, in Technicolor."],
+  ["Chicken a La King",1937,"max-fleischers-color-classics","Chicken a La King COLOR CLASSIC.mp4",425,"Early cartoon stars in Fleischer Color Classics, in Technicolor."],
   ["A Kick in Time",1940,"max-fleischers-color-classics","A Kick in Time (1940).mp4",464,"Hunky and Spunky the donkeys in a Fleischer Color Classic, in Technicolor."],
   ["Always Kickin'",1939,"max-fleischers-color-classics","Always Kickin' (1939).mp4",435,"Hunky and Spunky in a Fleischer Color Classic, in Technicolor."],
  ]},
  {num:0, call:"ANIMCOM", name:"Animation Comedy Now", shows:[
-  ["Caminandes 1: Llama Drama",2013,"Caminandes1LlamaDrama","01_llama_drama_1080p.mp4",90,"Modern open-licensed animated comedy shorts (CC BY)."],
+  ["Coffee Run",2020,"coffee-run","Coffee Run.ia.mp4",184,"Modern open-licensed animated comedy shorts (CC BY)."],
   ["Caminandes 2: Gran Dillama",2013,"Caminandes2GranDillama","02_gran_dillama_1080p.mp4",146,"Modern open-licensed animated comedy shorts (CC BY)."],
   ["Caminandes 3: Llamigos",2016,"CaminandesLlamigos","Caminandes_ Llamigos-1080p.mp4",150,"Modern open-licensed animated comedy shorts (CC BY)."],
-  ["Glass Half 1080p","Classic","GlassHalf1080p","Glass Half-1080p.mp4",193,"Modern open-licensed animated comedy shorts (CC BY)."],
+  ["Wing It!",2023,"wing_it","wing_it.ia.mp4",237,"Modern open-licensed animated comedy shorts (CC BY)."],
  ]},
  {num:0, call:"SAT60", name:"Saturday Morning Color", shows:[
   ["Pow Wow: Playin' Possum",1950,"the-adventures-of-pow-wow-20-episodes-color","The Adventures of Pow Wow Playin- Possum.mp4",318,"Color TV cartoons of the 1950s and 60s, public domain."],
@@ -1446,12 +1475,12 @@ var CHANNELS = [
   ["Atom Goes To Sea, The",1954,"atom_goes_to_sea","atom_goes_to_sea_512kb.mp4",685,"Atomic-age films: civil defense, radiation and atomic power."],
  ]},
  {num:0, call:"FARMDOC", name:"Farm & Food Docs", shows:[
-  ["Miracles From Agriculture",1960,"Miracles1960","Miracles1960_512kb.mp4",797,"Farming and food films from the Prelinger archives."],
-  ["Uncle Jim's Dairy Farm",1963,"UncleJim1963","UncleJim1963_512kb.mp4",728,"Farming and food films from the Prelinger archives."],
-  ["Poultry on the Farm",1937,"Poultryo1937","Poultryo1937_512kb.mp4",629,"Farming and food films from the Prelinger archives."],
-  ["Agriculture USA","Classic","agriculture_usa","agriculture_usa_512kb.mp4",1659,"Farming and food films from the Prelinger archives."],
-  ["Science and Agriculture: The Soy Bean",1952,"ScienceAndAg","ScienceAndAg_512kb.mp4",631,"Farming and food films from the Prelinger archives."],
-  ["Let's Visit A Poultry Farm",1948,"LetsVisitAPoultryFarm","LetsVisitAPoultryFarm.mp4",573,"Farming and food films from the Prelinger archives."],
+  ["Miracles From Agriculture",1960,"Miracles1960","Miracles1960_512kb.mp4",797,"Farming and food films of mid-century America."],
+  ["Uncle Jim's Dairy Farm",1963,"UncleJim1963","UncleJim1963_512kb.mp4",728,"Farming and food films of mid-century America."],
+  ["Poultry on the Farm",1937,"Poultryo1937","Poultryo1937_512kb.mp4",629,"Farming and food films of mid-century America."],
+  ["Agriculture USA","Classic","agriculture_usa","agriculture_usa_512kb.mp4",1659,"Farming and food films of mid-century America."],
+  ["Science and Agriculture: The Soy Bean",1952,"ScienceAndAg","ScienceAndAg_512kb.mp4",631,"Farming and food films of mid-century America."],
+  ["Let's Visit A Poultry Farm",1948,"LetsVisitAPoultryFarm","LetsVisitAPoultryFarm.mp4",573,"Farming and food films of mid-century America."],
  ]},
  {num:0, call:"INDUSTRY", name:"Industry & Oil Docs", shows:[
   ["Men, Steel and Earthquakes","Classic","MenSteel1960","MenSteel1960_512kb.mp4",1675,"Steel, oil and factory films of industrial America."],
@@ -1485,15 +1514,13 @@ var CHANNELS = [
   ["Competition and Big Business",1953,"Competition_and_Big_Business","0850_Competition_and_Big_Business_04_01_00_00_3mb.mp4",1272,"Money, banking, jobs and business films of mid-century America."],
  ]},
  {num:0, call:"BIRDS", name:"Birds & Birding", shows:[
-  ["Bird Dogs","Classic","BirdDogs1940","BirdDogs1940_512kb.mp4",661,"Birds of prey, songbirds and water birds on film."],
   ["Bird Circus",1951,"0808_Bird_Circus_05_49_18_00","0808_Bird_Circus_05_49_18_00_3mb.mp4",682,"Birds of prey, songbirds and water birds on film."],
   ["Birds That Eat Fish",1952,"Birds_That_Eat_Fish","0850_Birds_That_Eat_Fish_04_47_48_00_3mb.mp4",376,"Birds of prey, songbirds and water birds on film."],
-  ["Birds In Your Backyard (Revised Edition)","Classic","201124_Birds_In_Your_Backyard","201124_Birds_In_Your_Backyard_master.intros.mp4",667,"Birds of prey, songbirds and water birds on film."],
-  ["Birds of North America","Classic","6174_Birds_of_North_America_21_57_01_08","6174_Birds_of_North_America_21_57_01_08_3mb.mp4",240,"Birds of prey, songbirds and water birds on film."],
+  ["Hawaiian Birds",1936,"hawaiian-birds-1936","Hawaiian Birds (1936).mp4",535,"A color cartoon tour of Hawaii's birds and flowers."],
+  ["Peeping Penguins",1937,"Peeping_Penguins_1937","Peeping_Penguins_1937_512kb.mp4",440,"Penguins at the zoo in a color cartoon."],
  ]},
  {num:0, call:"ZOO", name:"Zoo & Baby Animals", shows:[
   ["Animals in the Service of Man (Part II)","Classic","animals_in_the_service_of_man_2","animals_in_the_service_of_man_2_512kb.mp4",713,"Zoo animals, baby animals and animals that work with people."],
-  ["Baby Animals","Classic","201295_Baby_Animals","201295_Baby_Animals_master.intros.mp4",518,"Zoo animals, baby animals and animals that work with people."],
   ["Animals in the Service of Man (Part I)","Classic","animals_in_the_service_of_man_1","animals_in_the_service_of_man_1_512kb.mp4",697,"Working animals — horses, dogs and more — and the jobs they do for people."],
   ["Insect Zoo",1950,"insect_zoo","insect_zoo_512kb.mp4",570,"A trip through a zoo where the exhibits have six legs, in color."],
   ["Can Animals Think",1950,"CanAnimalsThink","CanAnimalsThink.mp4",632,"Zoo animals, baby animals and animals that work with people."],
@@ -1545,6 +1572,7 @@ var CHANNELS = [
   ["FHS Football Varsity Foxborough vs. Mansfield 2003/11/27",2003,"FootballFoxboroWarriorsVs.MansfieldHornets2003","Football: Foxboro Warriors vs. Mansfield Hornets 2003.mp4",9177,"The Foxborough-Mansfield Thanksgiving rivalry, 1985 to 2007 (CC)."],
   ["FHS Football Varsity Foxborough vs. Mansfield 2006/11/23",2006,"FootballFoxboroWarriorsVs.MansfieldHornets2006","Football: Foxboro Warriors vs. Mansfield Hornets 2006.mp4",7577,"The Foxborough-Mansfield Thanksgiving rivalry, 1985 to 2007 (CC)."],
   ["FHS Football Varsity Foxborough vs. Mansfield 1996/11/28",1996,"FootballFoxboroWarrorsVs.MansfieldHornets1996","Football: Foxboro Warrors vs. Mansfield Hornets 1996.mp4",11169,"The Foxborough-Mansfield Thanksgiving rivalry, 1985 to 2007 (CC)."],
+  ["Popeye: You Gotta Be a Football Hero",1935,"you-gotta-be-a-football-hero-1935","You Gotta Be a Football Hero (1935).mp4",367,"Popeye signs up as quarterback to win Olive Oyl's cheers."],
  ]},
  {num:0, call:"BOYSBB", name:"Boys Basketball Now", shows:[
   ["Boys Basketball: King Philip vs AHS",2018,"DoubleACS_BoysBBall0218","DoubleACS_BoysBBall0218.mp4",4694,"Modern boys high-school basketball in color (CC)."],
@@ -1569,10 +1597,9 @@ var CHANNELS = [
   ["MMU Boys Tennis Vs. Essex 5-20-21",2021,"mmu-tennis-05202021","MmuTennis05202021.mp4",5441,"Modern school tennis matches in color, community TV (CC)."],
  ]},
  {num:0, call:"TENNISCL", name:"Tennis Classics & Training", shows:[
-  ["Beginning Tennis",1960,"4098_Beginning_Tennis","4098_Beginning_Tennis.mp4",831,"Tennis champions and how-to-play films, including Arthur Ashe and Althea Gibson."],
-  ["Fundamentals of Tennis",1962,"4099_The_Fundamentals_of_Tennis","4099_The_Fundamentals_of_Tennis.mp4",1321,"Tennis champions and how-to-play films, including Arthur Ashe and Althea Gibson."],
-  ["Arthur Claims the Gold",1975,"gov.archives.arc.649611","gov.archives.arc.649611.mp4",1596,"Tennis champions and how-to-play films, including Arthur Ashe and Althea Gibson."],
-  ["Althea Gibson: Tennis Champion",1957,"306-3105","306-3105.mp4",658,"Tennis champions and how-to-play films, including Arthur Ashe and Althea Gibson."],
+  ["Fundamentals of Tennis",1962,"4099_The_Fundamentals_of_Tennis","4099_The_Fundamentals_of_Tennis.mp4",1321,"Tennis champions and how-to-play films, including Althea Gibson."],
+  ["Althea Gibson: Tennis Champion",1957,"306-3105","306-3105.mp4",658,"Tennis champions and how-to-play films, including Althea Gibson."],
+  ["Boys Tennis: Stoughton vs Attleboro",2017,"DoubleACS_BoysTennis0117","DoubleACS_BoysTennis0117.mp4",3393,"Modern school tennis in color, plus champions and how-to-play classics."],
  ]},
  {num:0, call:"NEWSNY", name:"New York News Live", shows:[["New York Local News — Live","LIVE","hls:https://newyo9h67ea3.airspace-cdn.cbsivideo.com/live/manifest.m3u8","",3600,"Live local news from New York, joined in progress like real TV. Official station stream."]]},
  {num:0, call:"NEWSLA", name:"Los Angeles News Live", shows:[["Los Angeles Local News — Live","LIVE","hls:https://losandd87138.airspace-cdn.cbsivideo.com/live/manifest.m3u8","",3600,"Live local news from Los Angeles, joined in progress like real TV. Official station stream."]]},
@@ -2015,7 +2042,12 @@ function pictureRecentlyMoving(ms){
 }
 function markPictureMoving(){
   lastPictureAdvanceAt=Date.now();
-  clearTuningCap(); /* picture moving: cap done, a later stall may show TUNING again (capped) */
+  /* Build 30: brief/creeping movement hides TUNING but must NOT
+     clear the cap. Clearing it let a stall seconds later re-arm a
+     fresh 12s, so TUNING could sit over a dark, creeping picture
+     well past 12s from the flip (CH 38). The deadline armed at
+     the flip stands; once it passes TUNING stays down (poster
+     slate only) until the next fresh flip or back-to-LIVE. */
   hideTuning(); hidePoster();
   clearTimeout(tuningTimer);
   if(typeof waitTimer!=="undefined")clearTimeout(waitTimer);
@@ -2067,7 +2099,7 @@ if(video.requestVideoFrameCallback){
    a fresh cap the same way. No event-dependent stuck state is
    possible: even if every playing/frame/clock proof is missed,
    this timer still fires. */
-var TUNING_MAX_MS=12000;
+var TUNING_MAX_MS=11000; /* ~12s hard cap, margin for flip timing */
 var tuningCapTimer=null, tuningCapDeadline=0, tuningSuppressed=false;
 function hideTuning(){ tuningEl.classList.remove("show"); }
 function showPoster(show){
@@ -2105,7 +2137,7 @@ function setTuning(){
   if(pictureRecentlyMoving(2500)){ hideTuning(); hidePoster(); return; }
   if(tuningSuppressed){ hideTuning(); return; } /* cap expired: slate only */
   if(tuningCapDeadline&&Date.now()>=tuningCapDeadline){ expireTuningCap(); return; }
-  if(!tuningCapTimer)armTuningCap(); /* mid-show stall: fresh 12s cap */
+  if(!tuningCapTimer&&!tuningSuppressed)armTuningCap(); /* stall before any flip cap: arm once */
   tuningEl.textContent="TUNING…"; tuningEl.classList.add("show");
 }
 /* TUNING-CAP-END */
@@ -2120,10 +2152,10 @@ function tuneDeadline(show,isBackup){
      not produced a moving picture in 5s (manifest + first
      segments normally land in 2-4s) is treated as stuck: geo-
      fenced or dead city streams must never sit black. */
-  if(show&&show.hls)return isBackup?3500:5000;
-  if(isBackup)return 3500;
+  if(show&&show.hls)return isBackup?3000:4500;
+  if(isBackup)return 3000;
   var mins=(show?show.dur:600)/60;
-  return Math.round(Math.min(5500,Math.max(4500,4500+mins*20)));
+  return Math.round(Math.min(5000,Math.max(4000,4000+mins*15)));
 }
 /* Fast, color, audible shows used only when a channel's own lineup
    cannot produce a moving picture in time. The pool is matched to
@@ -2135,7 +2167,20 @@ function tuneDeadline(show,isBackup){
    Baltimore viewer must never land on a space clip. Shorts only
    (small index, fast start), rotated by channel number so
    neighbouring channels differ. No wording about any of this. */
-var QUIET_TITLES={"Mexican Baseball":1,"Cosmos Laundromat":1,"Sprite Fright":1};
+var QUIET_TITLES={"Mexican Baseball":1,"Cosmos Laundromat":1,"Sprite Fright":1,
+ "[MAJOR LEAGUE BASEBALL]":1,"[DETROIT TIGERS BASEBALL GAME]":1,
+ "Selected scenes of past and present sport personalities - Part 1":1,
+ "Selected scenes of past and present sport personalities - Part 3":1,
+ "Bird Dogs":1,"Birds of North America":1,"Beginning Tennis":1,
+ "Showcasting the band Wrestling Jacob and other bands":1};
+function poolSafe(sh){
+  /* Backup shows start at 0:00, so anything whose opening carries
+     archive credit cards (Prelinger/master.intros, gov.archives)
+     or near-silent audio is never a silent-swap choice. */
+  return !QUIET_TITLES[sh.title]
+    &&String(sh.file||"").indexOf("master.intros")<0
+    &&String(sh.id||"").indexOf("gov.archives")!==0;
+}
 function sectionOf(ch){
   for(var i=0;i<SECTIONS.length;i++)
     if(SECTIONS[i][2].indexOf(ch.call)>=0)return SECTIONS[i][2];
@@ -2162,7 +2207,7 @@ function fastPoolFor(ch){
     if(call===ch.call)return;
     var c=CHANNELS.find(function(x){return x.call===call;});
     if(c)c.shows.forEach(function(sh){
-      if(!sh.yt&&sh.dur<=1800&&!QUIET_TITLES[sh.title])pool.push(sh);
+      if(!sh.yt&&sh.dur<=1800&&poolSafe(sh))pool.push(sh);
     });
   });
   pool.sort(function(a,b){return a.dur-b.dur;});
@@ -2282,7 +2327,7 @@ function attemptNext(reason){
        entirely: another multi-MB index would only burn the
        TUNING cap, so it goes straight to the section pool. */
     var cands=ch.shows.slice().sort(function(a,b){return a.dur-b.dur;});
-    cands=cands.filter(function(s){return s.dur<=1800&&!s.yt&&!s.hls;});
+    cands=cands.filter(function(s){return s.dur<=1800&&!s.yt&&!s.hls&&poolSafe(s);});
     for(var i=0;i<cands.length;i++){
       if(!attempt.tried[showKey(cands[i])]){
         var fb=cands[i];
