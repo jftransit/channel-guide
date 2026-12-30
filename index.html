@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="build" content="25" />
+<meta name="build" content="26" />
 <meta http-equiv="Cache-Control" content="no-cache" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta name="theme-color" content="#0a1e63" />
@@ -455,7 +455,7 @@
    seconds, then a silent swap.
    Bump this number (and the build meta tag) on every deploy so
    phones holding a stale cached copy can tell. */
-var BUILD=24;
+var BUILD=26;
 function isPhone(){
   return (window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)
     ||window.innerWidth<=980
@@ -880,11 +880,9 @@ var CHANNELS = [
   ["Hero",2018,"hero_20260106","hero.ia.mp4",236,"A grease-pencil hero leaps into action in this hand-drawn Blender open movie (CC BY)."]
  ]},
  {num:47, call:"DOCNOW", name:"Modern Documentaries", shows:[
-  ["The Internet's Own Boy",2014,"TheInternetsOwnBoyTheStoryOfAaronSwartz","TheInternetsOwnBoy_TheStoryofAaronSwartz-HD.mp4",6299,"The story of Aaron Swartz, the internet prodigy who fought for open access. (CC BY-NC-SA.)"],
-  ["RiP: A Remix Manifesto",2008,"rip-a-remix-manifesto-8040182","RIP ： A Remix Manifesto [8040182].mp4",5240,"A documentary about remix culture, copyright and Girl Talk. (CC BY-NC-SA.)"],
+  ["The Story of Stuff",2007,"dom-115578-thestoryofstuff","storyofstuff_ntsccompressed.mp4",1290,"Annie Leonard traces where our stuff comes from and where it goes — extraction to disposal in 21 fast, funny minutes. (CC BY-NC-ND.)"],
   ["Steal This Film",2006,"STEAL_THIS_FILM","StealThisFilm.Part1_512kb.mp4",1936,"The story of The Pirate Bay and the fight over file sharing. (CC.)"],
-  ["Steal This Film II",2007,"StealThisMovieII","Steal-This-Film-II.mp4",2685,"The sequel: copyright, control and the future of culture online. (CC.)"],
-  ["Good Copy Bad Copy",2007,"Good_Copy_Bad_Copy-film","GCBC_SCR.XviD_512kb.mp4",3526,"A documentary journey through copyright in the internet age, from Nigeria to Brazil. (CC BY-NC.)"],
+  ["RiP: A Remix Manifesto",2008,"rip-a-remix-manifesto-8040182","RIP ： A Remix Manifesto [8040182].mp4",5240,"A documentary about remix culture, copyright and Girl Talk. (CC BY-NC-SA.)"],
   ["TPB AFK",2013,"TpbAfkThePirateBayAwayFromKeyboard","TPB.AFK.2013.720p.vp8-SimonKlose.mp4",4927,"The Pirate Bay founders face trial in this inside documentary. (CC BY-NC-ND.)"]
  ]},
  {num:48, call:"ARCADE", name:"Arcade & Video Games TV", shows:[
@@ -1296,10 +1294,9 @@ var CHANNELS = [
   ["NASA_360_17_HD","Classic","NASA_360_17_HD","NASA_360_17_HD_512kb.mp4",1471,"More NASA 360 and life aboard the space station."],
  ]},
  {num:0, call:"INDIEMOV", name:"Indie Movies: Open & CC", shows:[
-  ["Star Wreck: In the Pirkining",2005,"StarWreckInThePirkining","StarWreck_512kb.mp4",6211,"Openly licensed independent feature films, 2000s to now (CC)."],
-  ["A Lonely Place for Dying",2011,"ALonelyPlaceForDying","A.Lonely.Place.for.Dying.Part.1.2011.720p.x264.mp4",1632,"Openly licensed independent feature films, 2000s to now (CC)."],
-  ["Valkaama",2010,"valkaama","Valkaama_DVD_PAL.mp4",5592,"Openly licensed independent feature films, 2000s to now (CC)."],
-  ["The Tunnel (2011)",2011,"the-tunnel-2011_202602","The Tunnel (2011).mp4",5419,"Openly licensed independent feature films, 2000s to now (CC)."],
+  ["A Lonely Place for Dying",2011,"ALonelyPlaceForDying","A.Lonely.Place.for.Dying.Part.1.2011.720p.x264.mp4",1632,"A dying CIA agent, a stolen secret and a journalist who wants the story — an openly licensed indie thriller. (CC.)"],
+  ["Sita Sings the Blues",2008,"Sita_Sings_the_Blues","Sita_Sings_the_Blues_small.mp4",4891,"Nina Paley's animated musical weaves the Ramayana together with a modern breakup, sung by Annette Hanshaw. (CC0.)"],
+  ["The Tunnel (2011)",2011,"the-tunnel-2011_202602","The Tunnel (2011).mp4",5419,"A Sydney news crew investigates abandoned rail tunnels and finds something that does not want to be filmed. Openly licensed indie horror. (CC.)"],
  ]},
  {num:0, call:"HEALTH", name:"Health & Body Docs", shows:[
   ["Health: Your Posture",1953,"HealthYo1953","HealthYo1953_512kb.mp4",640,"Classroom health films: posture, sleep, food and the human body."],
@@ -1584,8 +1581,8 @@ function loadHls(show,token,reloads){
     /* Silent rejoin with backoff — slate/TUNING only, no wording.
        After several tries hand over to the normal silent re-tune. */
     if(!stillCurrent())return;
-    if(reloads>=6){ attemptNext("live stream error"); return; }
-    var delay=Math.min(10000,1200*Math.pow(2,reloads));
+    if(reloads>=2){ attemptNext("live stream error"); return; }
+    var delay=Math.min(2500,900*Math.pow(2,reloads));
     setTimeout(function(){ if(stillCurrent())loadHls(show,token,reloads+1); },delay);
   }
   function startNative(){
@@ -1593,9 +1590,10 @@ function loadHls(show,token,reloads){
   }
   function startHlsJs(){
     var netRetries=0, mediaRetries=0, bufferedOnce=false;
-    var hls=new Hls({capLevelToPlayerSize:true,maxBufferLength:30,backBufferLength:30,
-      liveSyncDurationCount:3,maxLiveSyncPlaybackRate:1.5,liveDurationInfinity:true,
-      manifestLoadingMaxRetry:2,levelLoadingMaxRetry:4,fragLoadingMaxRetry:6});
+    var hls=new Hls({capLevelToPlayerSize:true,startLevel:0,
+      abrEwmaDefaultEstimate:400000,maxBufferLength:20,backBufferLength:20,
+      liveSyncDurationCount:2,maxLiveSyncPlaybackRate:1.5,liveDurationInfinity:true,
+      manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2,fragLoadingMaxRetry:3});
     hlsPlayer=hls;
     hls.on(Hls.Events.MANIFEST_PARSED,function(){ if(stillCurrent())safePlay(); });
     hls.on(Hls.Events.FRAG_BUFFERED,function(){
@@ -1989,10 +1987,42 @@ if(posterFx)posterFx.addEventListener("error",hidePoster);
    seconds for a short, longer for a feature whose index is
    megabytes. Backup shows are short by construction. */
 function tuneDeadline(show,isBackup){
-  if(show&&show.hls)return 11000; /* live manifest + first 6s segment; TUNING still capped at 12s */
-  if(isBackup)return 4500;
+  /* Build 26: the scheduled show gets a few real seconds, then a
+     silent swap — early enough that the replacement is moving
+     well inside the 12s TUNING hard cap. A live stream that has
+     not produced a moving picture in 6.5s (manifest + first
+     segments normally land in 2-4s) is treated as stuck: geo-
+     fenced or dead city streams must never sit black. */
+  if(show&&show.hls)return 6500;
+  if(isBackup)return 4000;
   var mins=(show?show.dur:600)/60;
-  return Math.round(Math.min(7000,Math.max(5000,4500+mins*30)));
+  return Math.round(Math.min(6000,Math.max(5000,4500+mins*30)));
+}
+/* Fast, color, audible shows used only when a channel's own lineup
+   cannot produce a moving picture in time (above all the live
+   city-news streams, which some viewers' locations cannot open).
+   Drawn from channels already verified loud and fast-starting;
+   rotated by channel number so neighbouring cities differ. The
+   viewer just sees a show playing — no wording about why. */
+var FAST_POOL=[];
+["TECHTV","ARCADE","SCICAST","ANIMNOW"].forEach(function(call){
+  var ch=CHANNELS.find(function(c){return c.call===call;});
+  if(ch)ch.shows.forEach(function(sh){ FAST_POOL.push(sh); });
+});
+function loadFastPoolShow(){
+  if(!FAST_POOL.length)return false;
+  var chNum=CHANNELS[state.chIdx].num, now=Date.now()/1000;
+  for(var k=0;k<FAST_POOL.length;k++){
+    var fb=FAST_POOL[(chNum*3+attempt.fallbacks*5+k)%FAST_POOL.length];
+    if(!attempt.tried[showKey(fb)]){
+      attempt.tried[showKey(fb)]=true;
+      attempt.fallbacks++; attempt.usedAlt=false; attempt.backup=true;
+      setTuning();
+      loadShow(fb,0,now,now+fb.dur,{backup:true,keepAttempts:true});
+      return true;
+    }
+  }
+  return false;
 }
 function safePlay(){
   var p;
@@ -2055,7 +2085,14 @@ function attemptNext(reason){
     return;
   }
   var now=Date.now()/1000;
-  if(state.show.hls){ silentRetry(); return; } /* live news: quiet retry of the same official stream */
+  if(state.show.hls){
+    /* Live news stuck/black/silent past its deadline: silently
+       swap to a fast color show with sound, by the TUNING cap.
+       Retrying the same stream is only the last resort, after
+       the pool — a geo-fenced stream will never open by retrying. */
+    if(attempt.fallbacks<3&&loadFastPoolShow())return;
+    silentRetry(); return;
+  }
   if(now>=state.progEnd){ tune(state.chIdx,{quiet:true}); return; } /* slot rolled over: tune what's live now */
   console.log("[recover] CH "+CHANNELS[state.chIdx].num+" "+reason+" — retrying automatically");
   /* Embed player only: one reload. Archive streams skip straight
@@ -2089,6 +2126,7 @@ function attemptNext(reason){
       }
     }
   }
+  if(attempt.fallbacks<7&&loadFastPoolShow())return;
   silentRetry();
 }
 /* Archive-stream watchdog: deadline while tuning, freeze detector
@@ -2122,7 +2160,7 @@ function startWatchdog(token){
       var elapsed=nowMs-attempt.startedAt;
       var deadline=tuneDeadline(state.show,attempt.backup);
       if(elapsed>=deadline){
-        if(video.readyState>=1&&!attempt.nudged){
+        if(video.readyState>=1&&!attempt.nudged&&!(state.show&&state.show.hls)){
           /* Index is in; the picture segment is the holdup. Give
              it a few seconds more — no seek, that would restart
              the very download we're waiting on. */
