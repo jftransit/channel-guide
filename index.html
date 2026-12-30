@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="build" content="24" />
+<meta name="build" content="25" />
 <meta http-equiv="Cache-Control" content="no-cache" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta name="theme-color" content="#0a1e63" />
@@ -66,6 +66,18 @@
      It fades out the moment the picture moves. */
   .poster-fx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .25s;background:#000}
   .poster-fx.show{opacity:1}
+  /* Local-news slate: live streams have no poster picture, so while
+     the stream joins (or silently rejoins) this city slate is what's
+     on screen — never a black screen, never browser error wording.
+     It comes down the moment the picture actually moves. */
+  .news-slate{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;
+    align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;
+    background:radial-gradient(720px 360px at 50% 0%,rgba(14,165,233,.5),transparent 70%),linear-gradient(160deg,#082f49,#0a1e63 72%)}
+  .news-slate.show{display:flex}
+  .news-slate .city{font-weight:900;font-size:clamp(30px,6.5vw,58px);line-height:1.05;letter-spacing:.01em;text-transform:uppercase}
+  .news-slate .live-pill{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:13px;letter-spacing:.28em;
+    background:var(--red);color:#fff;padding:7px 14px 7px 17px;border-radius:999px}
+  .news-slate .sub{color:#bae6fd;font-weight:700;font-size:clamp(13px,2.4vw,17px);letter-spacing:.14em;text-transform:uppercase}
   /* The JF Transit player stays rendered (invisible) so it can warm up
      muted in the background and be picture-ready the moment you flip
      to it; display:none would stop it loading/playing. */
@@ -295,6 +307,7 @@
       <div class="screen" id="screen">
         <video id="video" playsinline webkit-playsinline muted preload="auto"></video>
         <img class="poster-fx" id="posterFx" alt="" aria-hidden="true" />
+        <div class="news-slate" id="newsSlate" aria-hidden="true"><div class="live-pill">&#9679; LIVE</div><div class="city" id="newsCity"></div><div class="sub">Local News</div></div>
         <iframe class="yt" id="ytFrame" title="Video channel" tabindex="-1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
         <div class="yt-shield" id="ytShield" aria-hidden="true"></div>
         <canvas class="static" id="staticFx" width="320" height="180" aria-hidden="true"></canvas>
@@ -1494,30 +1507,145 @@ CHANNELS.forEach(function(ch){
 });
 
 var video=document.getElementById("video");
+/* ---------- Local news live (HLS) ----------
+   Build 25 fix: Chrome answers canPlayType("application/vnd.apple
+   .mpegurl") with "maybe" but cannot actually play an .m3u8 set as
+   video.src — it sat black/silent with the browser's own "Unable
+   to play media" wording, and the old native-first check meant
+   hls.js was never even reached. So: hls.js (MSE) FIRST wherever
+   it is supported (Chrome/Edge/Firefox/Android), native HLS only
+   where it genuinely works (Safari, iOS), and if the hls.js CDN
+   script itself failed to load, fetch it from a fallback CDN
+   behind the city slate instead of ever handing Chrome a raw
+   .m3u8. All 14 CBS manifests + variant playlists + segments
+   verified 2026-12-29: HTTP 200/206, Access-Control-Allow-Origin
+   *, avc1+mp4a — hls.js can fetch and play every one. */
 var hlsPlayer=null;
+var newsSlate=document.getElementById("newsSlate");
+function showNewsSlate(show){
+  if(!newsSlate)return;
+  var city=(show&&show.ch?show.ch.name:"Local News").replace(/\s*News Live$/,"");
+  var el=document.getElementById("newsCity");
+  if(el)el.textContent=city;
+  newsSlate.classList.add("show");
+}
+function hideNewsSlate(){ if(newsSlate)newsSlate.classList.remove("show"); }
 function destroyHls(){ if(hlsPlayer){ try{hlsPlayer.destroy();}catch(e){} hlsPlayer=null; } }
-function loadHls(show,token){
+function mseSupported(){
+  try{
+    var MS=window.MediaSource||window.ManagedMediaSource;
+    return !!(MS&&MS.isTypeSupported&&MS.isTypeSupported('video/mp4; codecs="avc1.640028,mp4a.40.2"'));
+  }catch(e){ return false; }
+}
+function nativeHlsFirst(){
+  /* Only Safari / iOS get native HLS first. Every Chromium browser
+     (and Firefox) goes through hls.js even though Chrome claims
+     "maybe" for the Apple MIME type. */
+  if(!(video.canPlayType&&video.canPlayType("application/vnd.apple.mpegurl")))return false;
+  var ua=navigator.userAgent||"";
+  if(/iPhone|iPad|iPod/.test(ua))return true;
+  if(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)return true; /* iPadOS desktop UA */
+  return /Safari/.test(ua)&&!/Chrome|Chromium|CriOS|Edg|OPR|Android/.test(ua);
+}
+var hlsLibLoading=false, hlsLibWaiters=[];
+function ensureHlsLib(cb){
+  if(window.Hls){ cb(true); return; }
+  hlsLibWaiters.push(cb);
+  if(hlsLibLoading)return;
+  hlsLibLoading=true;
+  var cdns=["https://unpkg.com/hls.js@1.5.13/dist/hls.min.js",
+            "https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"];
+  (function next(i){
+    if(window.Hls||i>=cdns.length){
+      hlsLibLoading=false;
+      var waiters=hlsLibWaiters; hlsLibWaiters=[];
+      waiters.forEach(function(fn){ try{fn(!!window.Hls);}catch(e){} });
+      return;
+    }
+    var s=document.createElement("script"), done=false;
+    var timer=setTimeout(function(){ finish(false); },8000);
+    function finish(ok){
+      if(done)return; done=true; clearTimeout(timer);
+      if(ok&&window.Hls)next(cdns.length); else next(i+1);
+    }
+    s.onload=function(){ finish(true); };
+    s.onerror=function(){ finish(false); };
+    s.src=cdns[i];
+    document.head.appendChild(s);
+  })(0);
+}
+function loadHls(show,token,reloads){
   destroyHls();
+  reloads=reloads||0;
+  showNewsSlate(show); /* slate up instantly; picture replaces it */
   var url=show.hls;
-  if(video.canPlayType&&video.canPlayType("application/vnd.apple.mpegurl")){
-    video.src=url; safePlay(); return;
+  function stillCurrent(){ return token===tuneToken&&!state.paused&&state.show===show; }
+  function scheduleReload(){
+    /* Silent rejoin with backoff — slate/TUNING only, no wording.
+       After several tries hand over to the normal silent re-tune. */
+    if(!stillCurrent())return;
+    if(reloads>=6){ attemptNext("live stream error"); return; }
+    var delay=Math.min(10000,1200*Math.pow(2,reloads));
+    setTimeout(function(){ if(stillCurrent())loadHls(show,token,reloads+1); },delay);
   }
-  if(window.Hls&&Hls.isSupported()){
-    hlsPlayer=new Hls({capLevelToPlayerSize:true,maxBufferLength:30,liveSyncDurationCount:3});
-    hlsPlayer.loadSource(url); hlsPlayer.attachMedia(video);
-    hlsPlayer.on(Hls.Events.MANIFEST_PARSED,function(){ if(token===tuneToken&&!state.paused)safePlay(); });
-    hlsPlayer.on(Hls.Events.ERROR,function(ev,data){
-      if(token!==tuneToken||state.paused)return;
-      if(data&&data.fatal){
-        if(data.type===Hls.ErrorTypes.NETWORK_ERROR){ try{hlsPlayer.startLoad();}catch(e){} }
-        else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){ try{hlsPlayer.recoverMediaError();}catch(e){} }
-        else attemptNext("live stream error");
-      }
-    });
-  }else{
+  function startNative(){
     video.src=url; safePlay();
   }
+  function startHlsJs(){
+    var netRetries=0, mediaRetries=0, bufferedOnce=false;
+    var hls=new Hls({capLevelToPlayerSize:true,maxBufferLength:30,backBufferLength:30,
+      liveSyncDurationCount:3,maxLiveSyncPlaybackRate:1.5,liveDurationInfinity:true,
+      manifestLoadingMaxRetry:2,levelLoadingMaxRetry:4,fragLoadingMaxRetry:6});
+    hlsPlayer=hls;
+    hls.on(Hls.Events.MANIFEST_PARSED,function(){ if(stillCurrent())safePlay(); });
+    hls.on(Hls.Events.FRAG_BUFFERED,function(){
+      if(!bufferedOnce){ bufferedOnce=true; reloads=0; netRetries=0; mediaRetries=0; }
+      if(stillCurrent()&&video.paused)safePlay();
+    });
+    hls.on(Hls.Events.ERROR,function(ev,data){
+      if(!stillCurrent()||!data||!data.fatal)return;
+      if(data.type===Hls.ErrorTypes.NETWORK_ERROR){
+        /* Manifest/level/frag fetch failed: restart loading a few
+           times with growing pauses, then a fresh silent rejoin. */
+        if(netRetries<3){
+          netRetries++;
+          setTimeout(function(){ if(stillCurrent()&&hlsPlayer===hls){ try{hls.startLoad();}catch(e){} } },
+            800*netRetries);
+        }else scheduleReload();
+      }else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){
+        mediaRetries++;
+        if(mediaRetries===1){ try{hls.recoverMediaError();}catch(e){ scheduleReload(); } }
+        else if(mediaRetries===2){
+          try{ hls.swapAudioCodec(); hls.recoverMediaError(); }catch(e){ scheduleReload(); }
+        }else scheduleReload();
+      }else scheduleReload();
+    });
+    hls.attachMedia(video); /* attach first, then load (hls.js order) */
+    hls.loadSource(url);
+  }
+  if(nativeHlsFirst()){ startNative(); return; }
+  if(window.Hls&&Hls.isSupported()){ startHlsJs(); return; }
+  if(window.Hls||!mseSupported()){
+    /* hls.js present but MSE unsupported, or no MSE at all:
+       native is the only route (older Safari and the like). */
+    if(video.canPlayType&&video.canPlayType("application/vnd.apple.mpegurl")){ startNative(); return; }
+    if(window.Hls){ scheduleReload(); return; }
+  }
+  /* hls.js script never arrived (CDN blocked/offline) but MSE is
+     here: stop the previous channel bleeding through, hold the
+     slate, and fetch the library from a fallback CDN. Never set
+     video.src to the .m3u8 in a Chromium browser. */
+  try{ video.pause(); video.removeAttribute("src"); if(video.load)video.load(); }catch(e){}
+  ensureHlsLib(function(ok){
+    if(!stillCurrent())return;
+    if(ok&&window.Hls&&Hls.isSupported())startHlsJs();
+    else if(video.canPlayType&&video.canPlayType("application/vnd.apple.mpegurl")&&!mseSupported())startNative();
+    else scheduleReload();
+  });
 }
+/* If the primary hls.js CDN was blocked, quietly fetch a fallback
+   copy in the background so the first news flip is instant. */
+setTimeout(function(){ if(!window.Hls&&mseSupported())ensureHlsLib(function(){}); },2500);
 var state={chIdx:0, lastIdx:0, show:null, progStart:0, progEnd:0, paused:false, backup:false};
 
 /* ---------- JF Transit player: warmed early, kept ready ----------
@@ -1819,10 +1947,11 @@ var tuningCapTimer=null, tuningCapDeadline=0, tuningSuppressed=false;
 function hideTuning(){ tuningEl.classList.remove("show"); }
 function showPoster(show){
   if(!posterFx||!show||!show.poster)return;
+  hideNewsSlate();
   if(posterFx.getAttribute("src")!==show.poster)posterFx.src=show.poster;
   posterFx.classList.add("show");
 }
-function hidePoster(){ if(posterFx)posterFx.classList.remove("show"); }
+function hidePoster(){ if(posterFx)posterFx.classList.remove("show"); hideNewsSlate(); }
 function expireTuningCap(){
   tuningCapTimer=null; tuningCapDeadline=0; tuningSuppressed=true;
   hideTuning();
@@ -1860,6 +1989,7 @@ if(posterFx)posterFx.addEventListener("error",hidePoster);
    seconds for a short, longer for a feature whose index is
    megabytes. Backup shows are short by construction. */
 function tuneDeadline(show,isBackup){
+  if(show&&show.hls)return 11000; /* live manifest + first 6s segment; TUNING still capped at 12s */
   if(isBackup)return 4500;
   var mins=(show?show.dur:600)/60;
   return Math.round(Math.min(7000,Math.max(5000,4500+mins*30)));
@@ -2011,7 +2141,19 @@ function startWatchdog(token){
         attempt.stallStage=1;
         setTuning();
         resetPictureTracking();
-        if(state.show.hls){ loadHls(state.show,token); }
+        if(state.show.hls){
+          if(hlsPlayer){
+            /* First stall: restart segment loading and jump to the
+               live edge in place; a second stall earns the full
+               silent rejoin via attemptNext below. */
+            try{ hlsPlayer.startLoad(); }catch(e){}
+            try{
+              var edge=hlsPlayer.liveSyncPosition;
+              if(edge&&isFinite(edge)&&Math.abs((video.currentTime||0)-edge)>2)video.currentTime=edge;
+            }catch(e){}
+            safePlay();
+          }else loadHls(state.show,token); /* native HLS: rejoin fresh */
+        }
         else{ try{ video.currentTime=liveOffset(); }catch(e){} safePlay(); }
       }else{
         attempt.succeeded=false; attempt.nudged=false; attempt.startedAt=nowMs;
@@ -2161,7 +2303,7 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
   if(show.hls){
     loadHls(show,token);
   }else{
-    destroyHls();
+    destroyHls(); hideNewsSlate();
     video.src=(opts.useAlt?show.altUrl:show.url)+(seekTo>2?"#t="+Math.floor(seekTo):"");
     safePlay();
   }
@@ -2269,6 +2411,8 @@ video.addEventListener("waiting",function(){
 video.addEventListener("error",function(){
   if(video.error&&video.error.code===1)return; /* aborted by a channel change */
   if(!state.show||state.show.yt||state.paused)return;
+  if(state.show.hls&&hlsPlayer)return; /* hls.js error handler + watchdog own live recovery */
+  if(state.show.hls&&!video.getAttribute("src"))return; /* deliberately cleared while hls.js library loads */
   if(attempt&&attempt.errorHandled)return; /* one recovery step per failure */
   if(attempt)attempt.errorHandled=true;
   attemptNext("stream error");
