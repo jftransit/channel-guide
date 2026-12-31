@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="build" content="49" />
+<meta name="build" content="50" />
 <meta http-equiv="Cache-Control" content="no-cache" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta name="theme-color" content="#0a1e63" />
@@ -78,7 +78,7 @@
   /* The slate itself is a color gradient, shown the instant a
      flip/transition starts — joins and between-show joins never
      sit on a black frame while the poster picture loads. */
-  .poster-fx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .25s;
+  .poster-fx{position:absolute;inset:0;z-index:5;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .25s;
     background:radial-gradient(720px 360px at 50% 0%,rgba(96,165,250,.55),transparent 70%),linear-gradient(160deg,#12339b,#0a1e63 72%)}
   .poster-fx.show{opacity:1}
   /* Local-news slate: live streams have no poster picture, so while
@@ -100,9 +100,16 @@
      player's own top/bottom bands — where its title bar and logo
      sit — fall outside the visible frame. The picture itself is
      fitted to the width and stays whole. Controls stay hidden. */
-  .screen iframe.yt{position:absolute;left:0;top:-64px;width:100%;height:calc(100% + 128px);border:0;display:block;
-    background:#000;opacity:0;pointer-events:none;transition:none}
-  .screen iframe.yt.show{opacity:1}
+  /* Build 50: the embed is scaled up inside the frame so the
+     player's own top title band and bottom logo/controls band
+     fall outside the visible picture on every entry — including
+     the first, cold one. It stays invisible (not just faded)
+     until the reveal proof in ytReveal, behind the opaque
+     shield cover engaged before its src is ever set. */
+  .screen iframe.yt{position:absolute;left:0;top:0;width:100%;height:100%;border:0;display:block;
+    background:#000;opacity:0;visibility:hidden;pointer-events:none;transition:none;
+    transform:scale(1.2);transform-origin:center center}
+  .screen iframe.yt.show{opacity:1;visibility:visible}
   /* Build 45: the JF shield is also an opaque center cover. The
      embed's own pause/play icon sits dead-center; whenever the
      player is not confirmed playing (paused, buffering, seeking,
@@ -119,10 +126,10 @@
   .screen.mini .yt-shield .yt-center-cover{width:min(52%,150px)}
   .screen:fullscreen .yt-shield,.screen.pseudo-fs .yt-shield{display:block}
   .screen:fullscreen .yt-shield:not(.show),.screen.pseudo-fs .yt-shield:not(.show){display:none}
-  .bug{position:absolute;top:12px;right:14px;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:15px;
+  .bug{position:absolute;z-index:6;top:12px;right:14px;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:15px;
     background:rgba(0,0,0,.55);padding:4px 9px;border-radius:7px;opacity:0;transition:opacity .4s;pointer-events:none}
   .bug.show{opacity:1}
-  .tuning{position:absolute;top:12px;left:14px;display:none;background:rgba(0,0,0,.6);
+  .tuning{position:absolute;z-index:6;top:12px;left:14px;display:none;background:rgba(0,0,0,.6);
     font-family:"IBM Plex Mono",monospace;letter-spacing:.22em;font-size:12.5px;font-weight:700;
     padding:5px 10px;border-radius:7px;pointer-events:none}
   .tuning.show{display:block}
@@ -149,7 +156,7 @@
   /* Build 48 instant slate: channel + show title are on screen the
      instant you flip, over the slate gradient/poster, while the
      stream joins behind it. Comes down with the poster. */
-  .slate-title{position:absolute;left:16px;right:16px;bottom:64px;z-index:2;text-align:center;
+  .slate-title{position:absolute;left:16px;right:16px;bottom:64px;z-index:6;text-align:center;
     pointer-events:none;opacity:0;transition:opacity .2s;color:#fff;
     text-shadow:0 2px 14px rgba(0,0,0,.75),0 1px 3px rgba(0,0,0,.9)}
   .slate-title.show{opacity:1}
@@ -227,7 +234,7 @@
      ever covers the mini picture. Overlays stop at the bar. */
   .screen.mini .poster-fx,.screen.mini canvas.static,
   .screen.mini .news-slate,.screen.mini .yt-shield{bottom:var(--mini-bar-h,88px);height:auto}
-  .screen.mini iframe.yt{height:calc(100% - var(--mini-bar-h,88px) + 128px)}
+  .screen.mini iframe.yt{height:calc(100% - var(--mini-bar-h,88px))}
   .screen.mini .paused-note{top:calc((100% - var(--mini-bar-h,88px))/2)}
   @media (max-width:980px){
     .screen-slot{aspect-ratio:16/9}
@@ -404,7 +411,7 @@
 <div class="wrap">
   <header class="mast">
     <div class="logo"><span class="box">TV</span><span class="word">CHANNEL <span>GUIDE</span></span></div>
-    <div class="tag">135 channels — local news live, baseball, wrestling, cartoons, color movies, docs, nature &amp; space. Color-coded guide. It&rsquo;s always on.</div>
+    <div class="tag">135 channels (CH 2&ndash;136) — local news live, baseball, wrestling, cartoons, color movies, docs, nature &amp; space. Color-coded guide. It&rsquo;s always on.</div>
     <div class="clock"><div class="t"><span class="live-dot" aria-hidden="true"></span><span id="clock">--:--</span></div><div class="d" id="dateline"></div></div>
   </header>
 
@@ -496,7 +503,53 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
 "use strict";
-/* Build 49 — Build 48 live-test failures (stuck TUNING/title/pills
+/* Build 50 — final pilot fix after Build 49 live (20/20 first
+   pass; repeats CH 35/76/87/125 pass). Remaining failures:
+   CH 7 repeat (Color of Space picture vs Our Alien Earth
+   listing, then black/silent 30s across a minute boundary),
+   CH 135 first entry (embed branding/controls briefly visible,
+   possible prior-channel concert bleed), Up-next times ~2 min
+   earlier than Ends with some guide end times already past,
+   and the header wording (135 channels, CH 2-136).
+   Fixes, single-audible architecture untouched:
+   (1) CH 7: The Color of Space (50 min, 0.88 MB index, deep
+   live-offset seeks) is OUT of the rotation and every pool;
+   replaced with Secrets of the Arctic, a short NASA
+   documentary probed 2026-12-30: h264/aac, 205s, mobile
+   encode 342 kb/s with a 0.06 MB moov at head, color frames
+   (SATAVG 9-26) past a 15s head trim over its black title
+   card, audible narration; the 640p encode is the same-title
+   alternate. CH 7's whole rotation is now short faststart
+   docs, and the backup pick prefers 3+ minute titles so the
+   80-second Santorini doc no longer ends mid-recovery. Session lock is absolute for
+   the first 4 minutes of a tune: no boundary, ended event,
+   rejoin, Play or self-heal path renames the listing — the
+   locked title reloads/loops instead, and any divergence
+   between state and session reloads the locked title rather
+   than renaming the listing over a different picture.
+   Black/silent recovery is under 5s on CH 7 (tighter deadline,
+   alternate and backup steps, fast same-title retry) and the
+   poster slate now stays over a not-yet-moving picture past
+   the TUNING cap (badge still dies at the cap) so cap expiry
+   can never reveal a black screen.
+   (2) CH 135: the opaque shield cover engages before the
+   iframe src is set on EVERY entry path (guide-row tap,
+   CH+/-, Last, digits, first cold entry), prior audio is
+   killed before entry and the main element stays muted at
+   volume 0 for the whole embed tune, the embed watchdog
+   asserts single-audible continuously, the player is scaled
+   so its title/logo bands crop out of frame, and a cold
+   first entry reveals only after the embed clock has advanced
+   a sustained 3.2s (its own overlay faded behind the cover).
+   (3) Times are one source of truth: Ends, guide now-cell end,
+   guide next-cell start and every Up-next start are the same
+   instant (scheduleAfter walks from the displayed end), all
+   ends are kept in the future, extensions refresh the now-bar
+   immediately, and the guide re-renders on the minute.
+   (4) Header reads 135 channels (CH 2-136).
+   135 channels, 21 sections, fastest direct streams only, no
+   third-party buttons, every prior rule preserved.
+   Build 49 — Build 48 live-test failures (stuck TUNING/title/pills
    + silent on CH 7/35/76/87/125, title cycling at minute
    boundaries on CH 7/87/125, guide/player mismatch CH 35/36,
    CH 59 audio mismatch, CH 120 Last-return black picture,
@@ -1802,7 +1855,7 @@ var CHANNELS = [
   ["The Australian Outback and the Search for Life on Mars",2024,"url:https://images-assets.nasa.gov/video/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K~mobile.mp4","https://images-assets.nasa.gov/video/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K~small.mp4",212,"Ancient rocks in the Australian Outback hold clues to how life began — and where to look for it on Mars. A modern documentary in color.",45,20,null,"https://images-assets.nasa.gov/video/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K~small.jpg"],
   ["A Fair(y) Use Tale",2007,"a-fairy-use-tale","A Fair(y) Use Tale.mp4",612,"Disney's own characters, recut to explain copyright and fair use — a documentary made entirely of clips. (CC BY-NC-SA.)"],
   ["Our Alien Earth: Undersea Volcanoes of Santorini",2024,"url:https://images-assets.nasa.gov/video/DOCUMENTARY%20OUR%20ALIEN%20EARTH%20-%20UNDERSEA%20VOLCANOES%20OF%20SANTORINI_HD/DOCUMENTARY%20OUR%20ALIEN%20EARTH%20-%20UNDERSEA%20VOLCANOES%20OF%20SANTORINI_HD~mobile.mp4","https://images-assets.nasa.gov/video/DOCUMENTARY%20OUR%20ALIEN%20EARTH%20-%20UNDERSEA%20VOLCANOES%20OF%20SANTORINI_HD/DOCUMENTARY%20OUR%20ALIEN%20EARTH%20-%20UNDERSEA%20VOLCANOES%20OF%20SANTORINI_HD~small.mp4",80,"A robot submersible dives on the undersea volcanoes of Santorini — a modern documentary in color.",10,8,null,"https://images-assets.nasa.gov/video/DOCUMENTARY%20OUR%20ALIEN%20EARTH%20-%20UNDERSEA%20VOLCANOES%20OF%20SANTORINI_HD/DOCUMENTARY%20OUR%20ALIEN%20EARTH%20-%20UNDERSEA%20VOLCANOES%20OF%20SANTORINI_HD~small.jpg"],
-  ["The Color of Space",2022,"url:https://images-assets.nasa.gov/video/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts~mobile.mp4","https://images-assets.nasa.gov/video/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts~small.mp4",3004,"Black astronauts tell their own stories, from the early space age to today — a modern documentary in color.",20,120,null,"https://images-assets.nasa.gov/video/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts~small.jpg"]
+  ["Secrets of the Arctic",2023,"url:https://images-assets.nasa.gov/video/SecretsofArctic_1080/SecretsofArctic_1080~mobile.mp4","https://images-assets.nasa.gov/video/SecretsofArctic_1080/SecretsofArctic_1080~small.mp4",205,"NASA scientists fly Alaska’s Arctic for the ABoVE field campaign, reading a warming landscape from the air — a modern documentary in color.",15,12,null,"https://images-assets.nasa.gov/video/SecretsofArctic_1080/SecretsofArctic_1080~small.jpg"]
  ]},
  {num:48, call:"ARCADE", name:"Arcade & Video Games TV", shows:[
   ["Computer Chronicles: Computer Games (1985)",1985,"Computer1985_6","Computer1985_6_512kb.mp4",1768,"Computer games in 1985: the arcade comes home, in full color."],
@@ -2566,6 +2619,15 @@ function assertSingleAudible(){
   if(state&&state.show&&!state.show.yt
      &&typeof ytFrame!=="undefined"&&ytFrame&&ytFrame.getAttribute("src"))
     teardownYt();
+  /* Build 50: while the embed owns the channel, the main
+     element can never be audible — residual prior-channel
+     audio is silenced on every assert, not just at entry. */
+  if(state&&state.show&&state.show.yt
+     &&(!video.paused||!video.muted||(video.volume||0)>0)){
+    try{video.pause();}catch(e){}
+    video.muted=true; video.volume=0;
+    if(video.getAttribute("src")){ video.removeAttribute("src"); if(video.load)video.load(); }
+  }
   if(state&&state.show&&!state.show.hls&&hlsPlayer)destroyHls();
   return audibleCount();
 }
@@ -2600,8 +2662,11 @@ function killAllNonCurrent(kind,keepMainSrc){
 var hlsPlayer=null, hlsFragBufferedAt=0, hlsProgressAt=0, hlsGeneration=0;
 var newsSlate=document.getElementById("newsSlate");
 function showNewsSlate(show){
+  /* Build 50: city slate is the anti-black cover past the
+     TUNING cap too — it only stays down over a moving picture. */
   if(typeof tuningSuppressed!=="undefined"&&tuningSuppressed
-     &&typeof tuneSession!=="undefined"&&tuneSession&&tuneSession.capExpired)return;
+     &&typeof tuneSession!=="undefined"&&tuneSession&&tuneSession.capExpired
+     &&typeof pictureRecentlyMoving==="function"&&pictureRecentlyMoving(2500))return;
   var st=document.getElementById("slateTitle");
   if(st)st.classList.remove("show");
   if(typeof posterFx!=="undefined"&&posterFx)posterFx.classList.remove("show");
@@ -2855,6 +2920,12 @@ function ytRetrySound(){
    slate, so the embed's center pause/play icon can never be
    seen — normal, mini or full-screen. */
 var ytRevealTimer=null, ytPlayingSince=0, ytFirstAdvanceAt=0;
+/* Build 50: a cold embed (src set this entry, incl. the very
+   first CH 135 entry of the session) keeps the opaque cover
+   until its clock has advanced a sustained 3.2s — the embed's
+   own title/branding overlay fades behind the cover, never on
+   screen. A warm return reveals at the usual 1s. */
+var ytColdEntry=false, ytCoverGuardTimer=null;
 /* Build 48: leaving CH 135 (or flipping anywhere else) tears the
    embed down completely — mute + volume 0 + pause + src removed —
    so no hidden player can bleed audio or flash its icon later. */
@@ -2871,6 +2942,7 @@ function teardownYt(){
   }
   ytLoadedId=null; ytPlayerState=-1; ytKnownTime=null; ytKnownMuted=null;
   ytPlayingSince=0; ytFirstAdvanceAt=0; ytCtBaseline=null;
+  ytColdEntry=false; clearTimeout(ytCoverGuardTimer);
 }
 function ytCover(){
   clearTimeout(ytRevealTimer);
@@ -2893,13 +2965,15 @@ function ytReveal(){
   if(!ytTuned()||state.paused||ytPlayerState!==1){ ytCover(); return; }
   var nowMs=Date.now();
   var clockAdvancing=lastYtAdvanceAt&&nowMs-lastYtAdvanceAt<1500;
-  if(!ytFirstAdvanceAt||!clockAdvancing||nowMs-ytFirstAdvanceAt<1000){
+  var sustainedMs=ytColdEntry?3200:1000; /* Build 50 cold-entry cover */
+  if(!ytFirstAdvanceAt||!clockAdvancing||nowMs-ytFirstAdvanceAt<sustainedMs){
     clearTimeout(ytRevealTimer);
     ytRevealTimer=setTimeout(function(){
       if(ytTuned()&&ytPlayerState===1&&!state.paused)ytReveal();
     },250);
     return;
   }
+  ytColdEntry=false; /* overlay long faded; warm returns reveal at 1s */
   ytFrame.classList.add("show");
   if(ytShield)ytShield.classList.remove("cover");
   hideTuning();
@@ -3010,8 +3084,18 @@ function warmYTShow(show){
   if(ytLoadedId===show.yt)return;
   var prog=programAt(show.ch,Date.now()/1000);
   if(prog.show!==show)return;
+  /* Build 50: opaque cover BEFORE the iframe loads, on this
+     tap-intent path too — the embed is never the thing on
+     screen while it boots. If the tap turns into a scroll and
+     no tune follows, the guard lifts the cover and tears the
+     warm player down so the current channel is untouched. */
+  ytCover();
+  clearTimeout(ytCoverGuardTimer);
+  ytCoverGuardTimer=setTimeout(function(){
+    if(!(state.show&&state.show.yt))teardownYt();
+  },1000);
   ytLoadedId=show.yt; ytPlayerState=-1; ytKnownTime=null; ytKnownMuted=null;
-  ytFirstAdvanceAt=0;
+  ytFirstAdvanceAt=0; ytColdEntry=true;
   ytFrame.src=ytEmbedSrc(show,prog.offset); /* autoplay muted; volume forced 0 until tuned */
   var img=new Image(); img.src=show.poster;
 }
@@ -3031,6 +3115,50 @@ function programAt(ch, epochSec){
       return {show:ch.shows[i], idx:i, start:start, end:start+ch.shows[i].schedDur, offset:(ch.shows[i].head||0)+(pos-acc)};
     }
     acc+=ch.shows[i].schedDur;
+  }
+}
+/* Build 50: ONE source of truth for displayed times. Whatever
+   end is on screen (scheduled end, the 4-minute flip hold, a
+   backup slot, a lock extension), the next show starts at
+   exactly that instant and each following show starts at the
+   previous one's end — so Ends, the guide now-cell end, the
+   guide next-cell start and every Up-next time always agree
+   and are always in the future. (Deriving Up-next from the raw
+   schedule while Ends showed a held/extended end is what put
+   Up-next ~2 minutes BEFORE Ends, and chaining from a stale
+   schedule end put later times in the past.) The show chosen
+   is the one the rotation has on at that instant, walked past
+   any repeat of the title in the picture. */
+function scheduleAfter(ch, fromEnd, excludeTitle, count){
+  var out=[], start=fromEnd, guard=0, lastTitle=excludeTitle||"";
+  var seed=programAt(ch, fromEnd+1);
+  var idx=seed?seed.idx:0;
+  while(out.length<count&&guard++<ch.shows.length*2+3){
+    var show=ch.shows[idx%ch.shows.length];
+    if(show.title!==lastTitle){
+      out.push({show:show, idx:idx%ch.shows.length,
+        start:start, end:start+show.schedDur});
+      start=start+show.schedDur;
+      lastTitle=show.title;
+    }
+    idx++;
+  }
+  return out;
+}
+/* A displayed end is never in the past: a backup slot, a still-
+   tuning title or a young session whose end slipped by is
+   extended (and the session end with it) before anything
+   renders it. A confirmed show watched past its slot is left
+   alone here — tickProgress rolls it over. */
+function ensureFutureEnd(){
+  if(!state.show||state.show.hls||state.paused)return;
+  var now=Date.now()/1000;
+  if(state.progEnd>now+30)return;
+  var young=tuneSession&&Date.now()-tuneSession.flipAt<240000;
+  if(state.backup||young||(attempt&&!attempt.succeeded)
+     ||(tuneSession&&!tuneSession.confirmed)){
+    state.progEnd=now+240;
+    if(tuneSession)tuneSession.end=state.progEnd;
   }
 }
 
@@ -3156,10 +3284,13 @@ function hideTuning(){ tuningEl.classList.remove("show"); }
 var posterWanted="";
 function showPoster(show){
   if(!show)return;
-  /* Build 49: after the visual cap expires inside a tune, the
-     slate can never be revived by recovery — only a fresh flip
-     (new session) brings it back. */
-  if(tuningSuppressed&&tuneSession&&tuneSession.capExpired)return;
+  /* Build 50: the TUNING badge dies at its cap and never
+     revives inside a tune, but the poster slate is the
+     anti-black cover: while no picture is moving it stays (or
+     re-engages) over the element, so recovery can never expose
+     a black/silent screen. It lifts the instant frames move. */
+  if(tuningSuppressed&&tuneSession&&tuneSession.capExpired
+     &&pictureRecentlyMoving(2500))return;
   hideNewsSlate();
   /* Build 48 instant slate: gradient + channel/title text are up
      the instant a flip starts, even with no poster picture; the
@@ -3202,15 +3333,20 @@ function hidePoster(){
 function expireTuningCap(){
   tuningCapTimer=null; tuningCapDeadline=0; tuningSuppressed=true;
   if(tuneSession)tuneSession.capExpired=true;
-  /* Build 49 hard VISUAL cap: TUNING and the title slate come
-     down at the cap no matter what — independent timer, never
-     extended or revived by recovery. The ladder is forced to
-     the fast backup by 7s (watchdog), so expiry reveals moving
-     picture; if it somehow still isn't moving, one last silent
-     recovery step fires with the slate already down. The JF
-     embed cover stays (icon protection) but TUNING still goes. */
+  /* Build 50 hard TUNING cap: the badge comes down at the cap
+     no matter what — independent timer, never extended or
+     revived by recovery. The poster slate is different: it is
+     the cover that keeps a not-yet-moving picture from reading
+     as a black screen (the CH 7 repeat sat black/silent for
+     30s after the slate dropped), so it stays until frames
+     actually move, and one silent recovery step fires behind
+     it. The JF embed cover stays too (icon protection). */
   hideTuning();
-  if(!(state.show&&state.show.yt))hidePoster();
+  if(state.show&&state.show.hls&&!pictureRecentlyMoving(2500)
+     &&!(attempt&&attempt.succeeded))showNewsSlate(state.show);
+  else if(state.show&&!state.show.yt&&!pictureRecentlyMoving(2500)
+     &&!(attempt&&attempt.succeeded))showPoster(state.show);
+  else if(!(state.show&&state.show.yt))hidePoster();
   if(state&&!state.paused&&attempt&&!attempt.succeeded
      &&tuneSession&&!tuneSession.capForced
      &&typeof attemptNext==="function"){
@@ -3277,6 +3413,11 @@ function tuneDeadline(show,isBackup){
      96/125) sat on a static slate while extensions ran. The
      scheduled show still gets a real few seconds; then the SAME
      title on its alternate host, then one backup. */
+  /* Build 50 CH 7 (DOCNOW): black/silent recovery under 5s —
+     every title on the channel is now a short faststart doc,
+     so a title that hasn't produced frames in ~1.8s is dead,
+     not slow: alternate host at 1.4s, backup right behind. */
+  if(fastCall==="DOCNOW")return attempt&&attempt.usedAlt?1400:(isBackup?1600:1800);
   if(attempt&&attempt.usedAlt)return 2200; /* same title, alternate host: prove it fast */
   if(show&&show.pilot)return isBackup?2400:2800;
   var fast=["MUSICAL","DOCNOW","BLEEP","SPACEANG"].indexOf(fastCall)>=0;
@@ -3373,6 +3514,7 @@ function poolSafe(sh,ch){
   return !QUIET_TITLES[sh.title]&&!BW_POOL_TITLES[sh.title]
     &&String(sh.file||"").indexOf("master.intros")<0
     &&String(sh.id||"").indexOf("gov.archives")!==0
+    &&sh.title!=="The Color of Space" /* Build 50: out of CH 7 and every pool */
     &&sh.title!=="Bird Circus"&&sh.title!=="Birds That Eat Fish"
     &&sh.title.indexOf("Burns & Allen")!==0
     &&sh.title!=="Vision in the Forest"&&sh.title!=="Bob Learns About Ocean Trade"
@@ -3502,6 +3644,13 @@ function backupPick(ch){
      &&Math.min.apply(null,color.map(function(sh){return sh.dur;}))>3600)cands=short;
   else if(color.length)cands=color;
   else if(short.length)cands=short;
+  /* Build 50: prefer a backup that won't end seconds after it
+     starts (CH 7's 80-second doc as backup ended mid-recovery
+     and looped black) — shortest title of 3+ minutes wins
+     when the channel owns one; ultra-short titles remain the
+     fallback on channels that own nothing longer. */
+  var roomy=cands.filter(function(sh){return sh.dur>=180;});
+  if(roomy.length)cands=roomy;
   cands.sort(function(a,b){return a.dur-b.dur;});
   return cands[0]||null;
 }
@@ -3617,7 +3766,11 @@ function retrySameTitle(){
     loadShow(show,show.yt?liveOffset():(attempt.backup?(show.head||0):liveOffset()),
       state.progStart,Math.max(state.progEnd,now+600),
       {backup:attempt.backup,keepAttempts:true,forceReload:!!show.yt});
-  },(tuneSession&&tuneSession.capExpired)?4500:2500); /* Build 49: calmer retries after cap */
+  },(state.show&&state.show.ch&&state.show.ch.call==="DOCNOW")?700
+    :(tuneSession&&tuneSession.capExpired)?1800:1500);
+  /* Build 50: same-title retries are fast (CH 7 fastest) —
+     the old 4.5s post-cap pause is what stretched a black/
+     silent stretch toward 30s. Slate covers the retry. */
 }
 var pilotRetrySame=retrySameTitle;
 /* Everything on the channel failed (connection down, most
@@ -3750,12 +3903,16 @@ function startWatchdog(token){
     if(tuneSession&&!attempt.succeeded&&state.show
        &&!state.show.hls&&!state.show.yt){
       var sessAge=nowMs-tuneSession.flipAt;
-      if(sessAge>=7000&&!tuneSession.renamed&&!tuneSession.capForced){
+      /* Build 50: CH 7 forces the fast backup by 4s and
+         re-attaches it by 6.5s — black/silent recovery under
+         5s behind the slate, never a 30s black screen. */
+      var docNow=state.show.ch&&state.show.ch.call==="DOCNOW";
+      if(sessAge>=(docNow?4000:7000)&&!tuneSession.renamed&&!tuneSession.capForced){
         tuneSession.capForced=true;
         attemptNext("session deadline",true);
         return;
       }
-      if(sessAge>=9500&&tuneSession.renamed&&!tuneSession.capRetry){
+      if(sessAge>=(docNow?6500:9500)&&tuneSession.renamed&&!tuneSession.capRetry){
         tuneSession.capRetry=true;
         var nowS=Date.now()/1000;
         loadShow(state.show,state.show.head||0,nowS,nowS+state.show.schedDur,
@@ -3771,7 +3928,8 @@ function startWatchdog(token){
     if(video.requestVideoFrameCallback&&attempt&&!attempt.succeeded
        &&!attempt.noFrameHandled&&state.show&&!state.show.yt
        &&video.readyState>=2&&!video.paused&&(video.currentTime||0)>0.5
-       &&!lastPresentedAt&&attempt.loadAt&&nowMs-attempt.loadAt>3000){
+       &&!lastPresentedAt&&attempt.loadAt
+       &&nowMs-attempt.loadAt>((state.show.ch&&state.show.ch.call==="DOCNOW")?1800:3000)){
       attempt.noFrameHandled=true;
       attemptNext("no presented frames",true);
       return;
@@ -3873,7 +4031,7 @@ function startWatchdog(token){
        never sits for 7s+ while stages amble. Slate + TUNING
        come back up during recovery so it never reads as a
        playing picture. */
-    if(nowMs-lastAdvanceAt>=2000){
+    if(nowMs-lastAdvanceAt>=((state.show&&state.show.ch&&state.show.ch.call==="DOCNOW")?1200:2000)){
       lastAdvanceAt=nowMs;
       if(justFlipped&&!isPilot&&attempt.stallStage===0){
         attempt.succeeded=false; attempt.nudged=false; attempt.startedAt=nowMs;
@@ -3918,6 +4076,7 @@ function startYtWatchdog(token){
       return;
     }
     var nowMs=Date.now();
+    assertSingleAudible(); /* Build 50: embed tune asserts too */
     if(tuningCapDeadline&&nowMs>=tuningCapDeadline)expireTuningCap();
     /* Same cumulative rule as the archive watchdog: small clock
        increments add up against a held baseline instead of the
@@ -3958,7 +4117,13 @@ function startYtWatchdog(token){
 }
 function loadShow(show, offsetSec, progStart, progEnd, opts){
   opts=opts||{};
-  killPreviousAudio(!!show.yt); /* silence first, before any render/load */
+  /* Build 50 CH 135: prior audio dies and the opaque cover
+     engages before ANY render or load on every entry — first
+     cold entry included — so no prior-channel audio can bleed
+     under the slate and no embed branding/controls can flash
+     while the player boots. */
+  if(show&&show.yt){ killPreviousAudio(true); ytCover(); clearTimeout(ytCoverGuardTimer); }
+  else killPreviousAudio(false); /* silence first, before any render/load */
   /* Build 43 hard guard: a local-news channel only ever loads
      its own city's stream. If any caller ever hands loadShow
      another city's show while a news channel is tuned, the
@@ -3976,7 +4141,12 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
      Anything else (a cycle back, a pool rotation, a different
      JF video) is refused and the named title reloads instead. */
   if(opts.keepAttempts&&attempt&&show&&show.title!==attempt.currentTitle){
-    if(attempt.renamed||!opts.backup){
+    /* Build 50: the session-locked title itself is always
+       allowed back in (divergence reload) — the lock is the
+       authority, not the attempt record. */
+    if(tuneSession&&show===tuneSession.show){
+      attempt.currentTitle=show.title;
+    }else if(attempt.renamed||!opts.backup){
       show=attempt.current; offsetSec=liveOffset();
       progStart=state.progStart; progEnd=Math.max(state.progEnd,Date.now()/1000+600);
       opts={keepAttempts:true,backup:attempt.backup,forceReload:!!show.yt};
@@ -4052,7 +4222,11 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
        playing, and the embed watchdog reloads it or swaps in a
        backup video if it doesn't produce a picture in time. */
     destroyHls(); video.pause(); video.removeAttribute("src"); if(video.load)video.load();
-    video.muted=!soundWanted; video.volume=soundVolume;
+    /* Build 50: the main element stays muted at volume 0 for
+       the whole embed tune — it is never re-unmuted while the
+       embed owns sound, so no residual prior-channel audio
+       (the concert bleed) can surface under CH 135. */
+    video.muted=true; video.volume=0;
     clearInterval(watchdogTimer); clearTimeout(ytPauseTimer);
     ytPlayingSince=0; ytFirstAdvanceAt=0; resetPictureTracking();
     ytCover(); /* covered before any seek/load: no center icon, ever */
@@ -4063,6 +4237,8 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
       ytSyncSound(); ytRetrySound();
     }else{
       ytLoadedId=show.yt; ytPlayerState=-1; ytKnownTime=null; ytKnownMuted=null;
+      ytColdEntry=true; /* Build 50: cold src — cover holds 3.2s of advance */
+      ytCover(); /* opaque cover is up before the iframe loads */
       ytFrame.src=ytEmbedSrc(show,seekTo);
       ytRetrySound();
     }
@@ -4148,6 +4324,10 @@ function tune(idx, opts){
      4 minutes — a minute/slot boundary seconds after the flip
      must never cycle the listing to the next show mid-tune. */
   if(!prog.show.hls&&prog.end-now<240)prog={show:prog.show,idx:prog.idx,start:prog.start,end:now+240,offset:prog.offset};
+  /* Build 50: flipping INTO CH 135 kills the prior channel's
+     audio and engages the opaque cover before static, bug or
+     any render — entry order can never leak sound or branding. */
+  if(prog.show.yt){ killPreviousAudio(true); ytCover(); clearTimeout(ytCoverGuardTimer); }
   if(!opts.quiet){ staticBurst(); showBug("CH "+ch.num+" · "+ch.call);
     if(window.innerWidth<=980)document.getElementById("screenSlot").scrollIntoView({behavior:"smooth",block:"start"}); }
   loadShow(prog.show, prog.offset, prog.start, prog.end, opts.recovery?{recovery:true}:undefined);
@@ -4236,6 +4416,19 @@ video.addEventListener("error",function(){
 video.addEventListener("ended",function(){
   if(state.paused||!state.show||state.show.yt||state.show.hls)return;
   if(tuneSession&&!tuneSession.confirmed){ retrySameTitle(); return; }
+  /* Build 50 absolute lock: a short locked title ending inside
+     the first 4 minutes of a tune (CH 7's 80-second doc joined
+     near its end) loops the SAME title from its head — an
+     ended event at a minute/slot boundary never renames the
+     listing to the next show mid-tune. Rollover to what's
+     scheduled is only for a confirmed show watched 4+ minutes. */
+  if(tuneSession&&Date.now()-tuneSession.flipAt<240000){
+    var nowE=Date.now()/1000;
+    loadShow(tuneSession.show,tuneSession.show.head||0,nowE,
+      nowE+Math.max(tuneSession.show.schedDur,240),
+      {backup:state.backup,keepAttempts:true});
+    return;
+  }
   if(state.backup||(attempt&&attempt.renamed)){
     var now=Date.now()/1000;
     loadShow(state.show,state.show.head||0,now,now+state.show.schedDur,
@@ -4248,6 +4441,7 @@ video.addEventListener("ended",function(){
 /* ---------- now bar ---------- */
 function updateNowBar(){
   var ch=CHANNELS[state.chIdx], s=state.show; if(!s)return;
+  ensureFutureEnd(); /* Ends/Up-next are never in the past */
   var badge=document.getElementById("chBadge");
   badge.textContent="CH "+ch.num+" · "+ch.call+" — "+ch.name;
   badge.style.setProperty("--cat",ch.color);
@@ -4261,29 +4455,24 @@ function updateNowBar(){
   document.getElementById("nowMeta").textContent=s.hls?("● LIVE · "+ch.name):(s.year+" · "+fmtDur(s.dur)+" · "+ch.name);
   document.getElementById("nowDesc").textContent=s.desc;
   document.getElementById("tEnd").textContent=s.hls?"Live now":"Ends "+fmtTime(new Date(state.progEnd*1000));
-  /* up next on this channel (after a backup show, skip the
-     scheduled show it displaced so times aren't in the past) */
-  var prog=programAt(ch, state.progEnd+1);
-  if(state.backup&&prog.start<state.progEnd)
-    prog={show:prog.show,idx:prog.idx,start:state.progEnd,end:prog.end};
-  /* Up next never repeats the show in the picture or lists the
-     same title twice in a row (CH 52): after a silent swap the
-     scheduled rotation can line the same title up again right
-     behind itself, so walk forward past any repeat. */
-  var names=[], cur=prog, lastTitle=s.title, guard=0;
-  while(names.length<3&&guard++<ch.shows.length*2+3){
-    if(cur.show.title!==lastTitle){
-      names.push("<b>"+esc(cur.show.title)+"</b> "+fmtTime(new Date(cur.start*1000)));
-      lastTitle=cur.show.title;
-    }
-    var ni=(cur.idx+1)%ch.shows.length;
-    cur={show:ch.shows[ni],idx:ni,start:cur.end,end:cur.end+ch.shows[ni].schedDur};
-  }
+  /* Build 50: Up next walks from the exact Ends instant above
+     (scheduleAfter), so the first Up-next time IS the Ends
+     time and every later one chains from the previous end —
+     never earlier than Ends, never in the past, never a repeat
+     of the show in the picture or of itself. */
+  var names=scheduleAfter(ch, state.progEnd, s.title, 3).map(function(p){
+    return "<b>"+esc(p.show.title)+"</b> "+fmtTime(new Date(p.start*1000));
+  });
   document.getElementById("upNext").innerHTML="Up next on CH "+ch.num+": "+names.join(" &nbsp;·&nbsp; ");
   tickProgress();
 }
-var lastTickCt=-1;
+var lastTickCt=-1, tickBusy=false, lockReloadAt=0;
 function tickProgress(){
+  if(!state.show||tickBusy)return;
+  tickBusy=true;
+  try{ tickProgressInner(); }finally{ tickBusy=false; }
+}
+function tickProgressInner(){
   if(!state.show)return;
   if(tuningCapDeadline&&Date.now()>=tuningCapDeadline)expireTuningCap();
   /* Picture/audio actually advancing takes the slate down even
@@ -4298,14 +4487,25 @@ function tickProgress(){
     lastPictureAdvanceAt=Date.now();
   }
   lastTickCt=ctNow;
-  /* Rename self-heal (build 38): if any path ever changed the
-     picture without renaming, the now-bar and guide catch up
-     within a second — a listing never disagrees with the
-     picture for longer than that, on any channel. */
-  if(document.getElementById("nowTitle").textContent!==sessionTitle()
-     ||state.show.title!==sessionTitle()){
-    /* Guide, now-bar and slate always name the locked title. */
-    if(tuneSession&&state.show!==tuneSession.show)state.show=tuneSession.show;
+  /* Build 50 absolute session lock: the listing names the
+     locked title, period. If state ever diverges from the
+     session (the CH 7 repeat: one title in the picture, another
+     in the listing), the fix is NEVER to rename the listing
+     over the picture — the locked title itself reloads, so
+     picture and listing are the same show again. Guarded to
+     once per 5s so a pathological loop can't thrash. */
+  if(tuneSession&&tuneSession.chIdx===state.chIdx
+     &&state.show!==tuneSession.show&&!state.paused){
+    if(Date.now()-lockReloadAt>5000){
+      lockReloadAt=Date.now();
+      var locked=tuneSession.show, nowS=Date.now()/1000;
+      loadShow(locked,locked.yt?liveOffset():(locked.head||0),
+        state.progStart,Math.max(state.progEnd,nowS+240),
+        {backup:state.backup,keepAttempts:true,forceReload:!!locked.yt});
+      return;
+    }
+  }
+  if(document.getElementById("nowTitle").textContent!==sessionTitle()){
     updateNowBar(); renderGuide();
     var stEl=document.getElementById("slateT");
     if(stEl)stEl.textContent=sessionTitle();
@@ -4325,7 +4525,12 @@ function tickProgress(){
        named show keeps its slot until the viewer flips; only a
        scheduled show that actually played rolls to what's next. */
     if(state.backup||(attempt&&(attempt.renamed||!attempt.succeeded))){
-      state.progEnd=now+600; renderGuide(); return;
+      state.progEnd=now+600;
+      if(tuneSession)tuneSession.end=state.progEnd;
+      /* Build 50: Ends + Up-next refresh with the extension —
+         a stale past Ends beside a future guide end was the
+         inconsistency. */
+      updateNowBar(); renderGuide(); return;
     }
     /* Build 49: roll to the next show only after a confirmed
        picture actually played through its slot — never a
@@ -4333,12 +4538,13 @@ function tickProgress(){
     if(tuneSession&&(!tuneSession.confirmed
        ||Date.now()-tuneSession.flipAt<240000)){
       state.progEnd=now+240; tuneSession.end=state.progEnd;
-      renderGuide(); return;
+      updateNowBar(); renderGuide(); return;
     }
     tune(state.chIdx,{quiet:true}); return;
   }
   if(left<240){
-    var nextShow=programAt(CHANNELS[state.chIdx],state.progEnd+1).show;
+    var nextList=scheduleAfter(CHANNELS[state.chIdx],state.progEnd,state.show.title,1);
+    var nextShow=nextList.length?nextList[0].show:programAt(CHANNELS[state.chIdx],state.progEnd+1).show;
     queueWarm(nextShow,true);pumpWarm();
     /* Preload the next show's slate picture too, so the join
        between shows dissolves poster-to-poster, never to black. */
@@ -4350,6 +4556,7 @@ function tickProgress(){
 /* ---------- guide ---------- */
 var rowsEl=document.getElementById("rows");
 function renderGuide(){
+  ensureFutureEnd(); /* tuned row end is never in the past */
   var now=Date.now()/1000;
   /* Live only: each row shows what's on now and what's next (locked
      until its time). No earlier, no later, no starting over. */
@@ -4361,7 +4568,7 @@ function renderGuide(){
       var ci=CHANNELS.findIndex(function(c){return c.call===call;});
       if(ci<0)return;
       var ch=CHANNELS[ci];
-      var cur=programAt(ch,now), nxt=programAt(ch,cur.end+1);
+      var cur=programAt(ch,now);
       cur.ci=ci;
       if(ci===state.chIdx&&(tuneSession&&tuneSession.chIdx===ci?tuneSession.show:state.show)){
         /* Build 38 rename-on-swap guarantee: the tuned row
@@ -4373,16 +4580,15 @@ function renderGuide(){
         var owner=CHANNELS.indexOf(lockedShow.ch);
         cur={show:lockedShow,ci:owner>=0?owner:ci,
              idx:lockedShow.ch.shows.indexOf(lockedShow),
-             start:state.progStart,end:state.progEnd};
-        nxt=programAt(ch,cur.end+1);
-        if(nxt.start<cur.end)nxt={show:nxt.show,idx:nxt.idx,start:cur.end,end:nxt.end};
+             start:state.progStart,end:Math.max(state.progEnd,now+60)};
       }
-      /* The next cell never repeats the title in the now cell. */
-      var guardN=0;
-      while(nxt.show.title===cur.show.title&&guardN++<ch.shows.length){
-        var nni=(nxt.idx+1)%ch.shows.length;
-        nxt={show:ch.shows[nni],idx:nni,start:nxt.end,end:nxt.end+ch.shows[nni].schedDur};
-      }
+      /* Build 50: the next cell starts at exactly the now-cell
+         end shown beside it (scheduleAfter) — same instant as
+         Ends/Up-next on the tuned row, always future, never a
+         repeat of the now title. */
+      var nxtList=scheduleAfter(ch,cur.end,cur.show.title,1);
+      var nxt=nxtList.length?nxtList[0]
+        :{show:cur.show,idx:cur.idx,start:cur.end,end:cur.end+cur.show.schedDur};
       html+='<div class="row'+(ci===state.chIdx?" tuned":"")+'" style="--cat:'+ch.color+'">';
       html+='<button type="button" class="chcell" data-tune="'+ci+'" aria-label="Flip to channel '+ch.num+', '+esc(ch.name)+'">'
           +'<span class="num"><em>'+ch.num+'</em> '+ch.call+'</span><span class="nm">'+esc(ch.name)+'</span></button>';
@@ -4574,9 +4780,12 @@ function playToLive(){
   pokePills();
   var ch=CHANNELS[state.chIdx], now=Date.now()/1000, prog=programAt(ch,now);
   showBug("CH "+ch.num+" · LIVE");
-  if(prog.show!==state.show&&tuneSession&&!tuneSession.confirmed){
+  if(prog.show!==state.show&&tuneSession
+     &&(!tuneSession.confirmed||Date.now()-tuneSession.flipAt<240000)){
     /* Paused mid-tune and a boundary crossed: Play reloads the
-       locked title at its live offset, never a cycled listing. */
+       locked title at its live offset, never a cycled listing.
+       Build 50: that holds for the lock's first 4 minutes even
+       if the picture had confirmed. */
     state.paused=false;
     loadShow(tuneSession.show,liveOffset(),state.progStart,
       Math.max(state.progEnd,now+600),
@@ -4607,6 +4816,7 @@ function playToLive(){
       ytCommand("playVideo");
     }else{
       ytLoadedId=prog.show.yt; ytPlayerState=-1; ytKnownTime=null;
+      ytColdEntry=true; ytCover(); /* cover before the iframe loads */
       ytFrame.src=ytEmbedSrc(prog.show,prog.offset);
     }
     ytKnownMuted=null; ytSyncSound(); ytRetrySound(); /* sound state preserved */
@@ -4790,7 +5000,8 @@ function rejoinLive(){
   /* Build 49: rejoining reloads the LOCKED title, never whatever
      the schedule rolled to at a boundary mid-tune. Only a
      confirmed show whose slot truly ended rolls over. */
-  var slotEnded=tuneSession&&tuneSession.confirmed&&now>state.progEnd;
+  var slotEnded=tuneSession&&tuneSession.confirmed&&now>state.progEnd
+    &&Date.now()-tuneSession.flipAt>=240000; /* Build 50: lock is absolute for 4 min */
   if(state.show&&state.show.yt){
     if(slotEnded)tune(state.chIdx,{quiet:true});
     else{ ytCover(); ytCommand("playVideo"); ytSyncSound(); }
@@ -4893,7 +5104,13 @@ function tickClock(){
 }
 tickClock();
 setInterval(function(){tickClock();tickProgress();},1000);
-setInterval(renderGuide,30000);
+/* Build 50: guide times never sit in the past between renders —
+   re-render every 15s and on the minute boundary, so an end
+   time that just passed is replaced within a second of the
+   clock minute turning. */
+setInterval(renderGuide,15000);
+setTimeout(function(){ renderGuide(); setInterval(renderGuide,60000); },
+  60000-(Date.now()%60000)+250);
 setInterval(renderCards,60000);
 var resizeTimer=null;
 window.addEventListener("resize",function(){clearTimeout(resizeTimer);resizeTimer=setTimeout(renderGuide,200);});
