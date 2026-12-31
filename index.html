@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="build" content="47" />
+<meta name="build" content="48" />
 <meta http-equiv="Cache-Control" content="no-cache" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta name="theme-color" content="#0a1e63" />
@@ -140,7 +140,25 @@
      tap Play to jump back to LIVE. */
   .pause-cta{position:absolute;right:12px;bottom:12px;z-index:6;background:rgba(5,8,28,.82);color:#fff;
     border:1px solid rgba(255,255,255,.55);font-weight:800;padding:10px 16px;border-radius:999px;
-    font-size:14.5px;box-shadow:0 6px 20px rgba(0,0,0,.45);min-height:44px}
+    font-size:14.5px;box-shadow:0 6px 20px rgba(0,0,0,.45);min-height:44px;transition:opacity .45s}
+  /* Build 48: BOTH on-picture pills (Sound + Pause) fade off the
+     picture 2s after the last interaction and come back only on
+     interaction (tap/move/flip/control). The remote and mini-bar
+     controls below the picture never fade. */
+  .pause-cta.faded{opacity:0;pointer-events:none}
+  /* Build 48 instant slate: channel + show title are on screen the
+     instant you flip, over the slate gradient/poster, while the
+     stream joins behind it. Comes down with the poster. */
+  .slate-title{position:absolute;left:16px;right:16px;bottom:64px;z-index:2;text-align:center;
+    pointer-events:none;opacity:0;transition:opacity .2s;color:#fff;
+    text-shadow:0 2px 14px rgba(0,0,0,.75),0 1px 3px rgba(0,0,0,.9)}
+  .slate-title.show{opacity:1}
+  .slate-title .st-ch{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:13px;
+    letter-spacing:.22em;color:var(--yellow)}
+  .slate-title .st-t{font-weight:900;font-size:clamp(19px,3.6vw,32px);line-height:1.15;margin-top:4px}
+  .screen.mini .slate-title{bottom:52px;left:8px;right:8px}
+  .screen.mini .slate-title .st-t{font-size:13px}
+  .screen.mini .slate-title .st-ch{font-size:9.5px}
   .pause-cta.paused{background:var(--yellow);color:#14173d;border-color:var(--yellow)}
   /* Volume slider: opaque, in the control bar BELOW the picture —
      it never sits over the video in the main player or the sticky
@@ -401,6 +419,7 @@
         <div class="yt-shield" id="ytShield" aria-hidden="true"><div class="yt-center-cover"></div></div>
         <canvas class="static" id="staticFx" width="320" height="180" aria-hidden="true"></canvas>
         <div class="bug" id="bug">CH 2</div>
+        <div class="slate-title" id="slateTitle" aria-hidden="true"><div class="st-ch" id="slateCh"></div><div class="st-t" id="slateT"></div></div>
         <div class="tuning" id="tuning">TUNING&hellip;</div>
         <button class="sound-cta" id="soundCta" type="button" aria-pressed="false">🔊 Tap for sound</button>
         <button class="pause-cta" id="pauseCta" type="button" aria-pressed="false" aria-label="Pause">⏸ Pause</button>
@@ -477,7 +496,40 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
 "use strict";
-/* Build 47 — Build 46 live-test failures (13/20 pilots passed).
+/* Build 48 — Build 47 live-test failures (audio bleed across
+   flips, pills not fading, TUNING 6-8s on CH 7/56/57/71/76/120,
+   CH 7 + CH 135 title cycling, CH 135 pause icon on Last, CH 10
+   echo). Single audible player architecture: every media element
+   ever created is registered; on any flip/pause/play every
+   non-current element (warmers, race preload, embed, HLS) is
+   instantly paused + muted + volume 0 + src removed + load(),
+   and safePlay/watchdog assert only the current player can be
+   unmuted. Warmers NEVER play: muted metadata-only prewarm for
+   the scheduled show + the one backup candidate. One hls.js
+   instance ever (destroy = stopLoad + detach + destroy +
+   generation guard on every callback). Both on-picture pills
+   fade 2s after the last interaction. Listing lock per tune on
+   EVERY channel: scheduled title locked, recovery is same-title
+   alternate host, then ONE atomic backup rename, then retry of
+   that same title — never a cycle back, never a pool rotation.
+   TUNING cap 5.5s, file deadline 2.8s (alt 2.2s, backup 2.4s),
+   buffer-growing extension capped 4.5s/load, instant slate with
+   channel + title text. CH 135 cover re-engages on every
+   entry/Last/Play/seek/pause and reveals only on an advancing
+   embed clock sustained +1s. Slow primaries replaced with the
+   shortest faststart copies probed 2026-12-30: CH 56 Clutch
+   rebuilt from individual faststart items (moov@head 0.37-0.40
+   MB vs collection moov-at-end 0.88-1.24 MB), CH 57 Space Angel
+   rebuilt as short part episodes (10-21 MB, 214-375 kbps vs
+   71-141 MB full episodes), CH 71/76 Commons primaries drop
+   360p->240p VP9 (audio verified; silent Commons General/
+   Sherlock rejected), Jack and the Beanstalk (2.82 MB index)
+   and Thief of Bagdad (5.55 MB index, 910 MB) out, CH 7
+   Planetary Defenders (1.32 MB index) out, CH 120 Black Widow/
+   Butterfly lead with the 595 kbps OGV (MP4 alt, Safari leads
+   MP4). 135 channels, 21 sections, fastest direct streams only,
+   no third-party buttons, every prior rule preserved.
+   Build 47 — Build 46 live-test failures (13/20 pilots passed).
    Sound: the viewer's choice (soundWanted) now carries across
    every flip; a browser-forced muted start never flips the
    choice off and unmute retries on playing/next tap. Previous
@@ -1295,7 +1347,7 @@
    seconds, then a silent swap.
    Bump this number (and the build meta tag) on every deploy so
    phones holding a stale cached copy can tell. */
-var BUILD=47;
+var BUILD=48;
 function isPhone(){
   return (window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)
     ||window.innerWidth<=980
@@ -1352,8 +1404,7 @@ var CHANNELS = [
  {num:3, call:"CINEMA", name:"Classic Cinema", shows:[
   ["The General",1926,"TheGeneral","The_General_512kb.mp4",4039,"Buster Keaton chases his stolen locomotive through Civil War Georgia. Arguably the greatest silent-era comedy ever made, with a musical score.",120,300],
   ["Sherlock Jr.",1924,"buster-keaton-sherlock-jr.-1924","Buster Keaton - Sherlock Jr. (1924).mp4",2640,"A projectionist dreams himself into the movie he's showing. Keaton's most inventive 45 minutes.",150,300],
-  ["Jungle Book",1942,"JungleBook","Jungle_Book_512kb.mp4",6294,"Sabu as Mowgli in the Technicolor Jungle Book — tigers, treasure and a burning village. Public domain.",180,300,"https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c3/The_Jungle_Book_%281942%29.webm/The_Jungle_Book_%281942%29.webm.360p.vp9.webm"],
-  ["The Thief of Bagdad",1940,"the.-thief.-of.-bagdad.-1940","The Thief Of Bagdad (1940)/mp4/The.Thief.Of.Bagdad.1940.mp4",6367,"A flying carpet, a genie and a mechanical horse in glorious Technicolor. Public domain.",240,300],
+  ["Jungle Book",1942,"JungleBook","Jungle_Book_512kb.mp4",6294,"Sabu as Mowgli in the Technicolor Jungle Book — tigers, treasure and a burning village. Public domain.",180,300,"https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c3/The_Jungle_Book_%281942%29.webm/The_Jungle_Book_%281942%29.webm.240p.vp9.webm"],
  ]},
  {num:4, call:"HORROR", name:"Creature Feature", shows:[
   ["A Bucket of Blood",1959,"ABucketofBlood","Bucket_1959_512kb.mp4",3928,"Roger Corman's beatnik horror-comedy: a busboy becomes a celebrated sculptor, and nobody asks what his statues are made of."],
@@ -1617,9 +1668,8 @@ var CHANNELS = [
   ["Royal Wedding",1951,"royal_wedding","royal_wedding_512kb.mp4",5497,"Fred Astaire dances on the ceiling. He and Jane Powell take their act to London for the royal wedding."]
  ]},
  {num:36, call:"MUSICAL", name:"Musicals & Comedy in Color", shows:[
-  ["Till the Clouds Roll By",1946,"till_the_clouds_roll_by","till_the_clouds_roll_by_512kb.mp4",8108,"The life of Jerome Kern, with Judy Garland, Frank Sinatra and a parade of Technicolor musical numbers.",null,null,"https://upload.wikimedia.org/wikipedia/commons/transcoded/4/47/Till_The_Clouds_Roll_by_%281946%29.webm/Till_The_Clouds_Roll_by_%281946%29.webm.360p.vp9.webm"],
-  ["Road to Bali",1952,"road-to-bali-1952-color-comedy-romance-bob-hope-bing-crosby","Road To Bali (1952 Color, Comedy, Romance, Bob Hope-Bing Crosby).mp4",5452,"Bing Crosby and Bob Hope sing, dance and wisecrack their way to Bali in Technicolor. Public domain.",null,null,"https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7c/Road_To_Bali_%281952%29.webm/Road_To_Bali_%281952%29.webm.360p.vp9.webm"],
-  ["Jack and the Beanstalk",1952,"cco_jackandthebeanstalk","ccoPublicDomainJack_and_the_Beanstalk_512kb.mp4",4898,"Abbott and Costello climb the beanstalk to face the giant, in color."],
+  ["Till the Clouds Roll By",1946,"till_the_clouds_roll_by","till_the_clouds_roll_by_512kb.mp4",8108,"The life of Jerome Kern, with Judy Garland, Frank Sinatra and a parade of Technicolor musical numbers.",null,null,"https://upload.wikimedia.org/wikipedia/commons/transcoded/4/47/Till_The_Clouds_Roll_by_%281946%29.webm/Till_The_Clouds_Roll_by_%281946%29.webm.240p.vp9.webm"],
+  ["Road to Bali",1952,"road-to-bali-1952-color-comedy-romance-bob-hope-bing-crosby","Road To Bali (1952 Color, Comedy, Romance, Bob Hope-Bing Crosby).mp4",5452,"Bing Crosby and Bob Hope sing, dance and wisecrack their way to Bali in Technicolor. Public domain.",null,null,"https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7c/Road_To_Bali_%281952%29.webm/Road_To_Bali_%281952%29.webm.240p.vp9.webm"],
   ["Nothing Sacred",1937,"NothingSacred","NothingSacred.mp4",4450,"Carole Lombard fakes a fatal illness and becomes a national sensation. Screwball comedy in Technicolor.",null,null,"https://upload.wikimedia.org/wikipedia/commons/transcoded/5/55/Nothing_Sacred.ogv/Nothing_Sacred.ogv.240p.vp9.webm"],
  ]},
  {num:37, call:"WESTMOV", name:"Color Western Movies", shows:[
@@ -1704,7 +1754,6 @@ var CHANNELS = [
   ["The Australian Outback and the Search for Life on Mars",2024,"url:https://images-assets.nasa.gov/video/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K~mobile.mp4","https://images-assets.nasa.gov/video/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K~small.mp4",212,"Ancient rocks in the Australian Outback hold clues to how life began — and where to look for it on Mars. A modern documentary in color.",45,20,null,"https://images-assets.nasa.gov/video/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K/DOCUMENTARY%20AUSTRALIAN%20OUTBACK%20AND%20SEARCH%20FOR%20LIFE%20ON%20MARS_4K~small.jpg"],
   ["A Fair(y) Use Tale",2007,"a-fairy-use-tale","A Fair(y) Use Tale.mp4",612,"Disney's own characters, recut to explain copyright and fair use — a documentary made entirely of clips. (CC BY-NC-SA.)"],
   ["Forget Shorter Showers",2015,"Jore_ForgetShorterShowers","ForgetShorterShowers.mp4",683,"A short documentary arguing that personal green habits won't fix a planet-sized problem — collective action might. (CC BY-NC-SA.)"],
-  ["Planetary Defenders",2025,"url:https://images-assets.nasa.gov/video/Planetary%20Defenders%20Full%20Documentary/Planetary%20Defenders%20Full%20Documentary~mobile.mp4","https://images-assets.nasa.gov/video/Planetary%20Defenders%20Full%20Documentary/Planetary%20Defenders%20Full%20Documentary~small.mp4",4503,"The hunt for asteroids that could threaten Earth, and the people who track them — a modern documentary in color.",20,120,null,"https://images-assets.nasa.gov/video/Planetary%20Defenders%20Full%20Documentary/Planetary%20Defenders%20Full%20Documentary~small.jpg"],
   ["The Color of Space",2022,"url:https://images-assets.nasa.gov/video/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts~mobile.mp4","https://images-assets.nasa.gov/video/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts~small.mp4",3004,"Black astronauts tell their own stories, from the early space age to today — a modern documentary in color.",20,120,null,"https://images-assets.nasa.gov/video/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts/NHQ_2022_0619_The%20Color%20of%20Space%20%20Stories%20of%20Inspiration%20from%20Black%20NASA%20Astronauts~small.jpg"]
  ]},
  {num:48, call:"ARCADE", name:"Arcade & Video Games TV", shows:[
@@ -1957,20 +2006,24 @@ var CHANNELS = [
   ["Colonel Bleep: The Greedy Gorilla",1957,"colonel-bleep-vol2-s01e01-17","Colonel Bleep Volume 2/S01E03 The Greedy Gorilla.mp4",329,"The first color cartoon series made for TV, 1957-60, public domain.",null,null,"https://dn600305.us.archive.org/0/items/colonel-bleep-vol2-s01e01-17/Colonel%20Bleep%20Volume%202/S01E03%20The%20Greedy%20Gorilla.ia.mp4"],
  ]},
  {num:0, call:"CLUTCH", name:"Clutch Cargo", shows:[
-  ["Clutch Cargo: Air Race",1959,"clutchcargocartooonscollection","CLUTCH CARGO Air Race.mp4",1195,"Clutch Cargo's color Syncro-Vox adventures, 1959-60."],
-  ["Clutch Cargo: Big X",1959,"clutchcargocartooonscollection","Clutch Cargo - Big X.mp4",1216,"Clutch Cargo's color Syncro-Vox adventures, 1959-60."],
-  ["Clutch Cargo: The Rustlers",1959,"clutchcargocartooonscollection","Clutch Cargo - The Rustlers.mp4",1219,"Clutch Cargo's color Syncro-Vox adventures, 1959-60."],
-  ["Clutch Cargo: The Pearl Pirates",1959,"clutchcargocartooonscollection","Clutch Cargo The Pearl Pirates.mp4",1213,"Clutch Cargo's color Syncro-Vox adventures, 1959-60."],
-  ["Clutch Cargo in the Desert Queen",1960,"clutchcargocartooonscollection","Clutch Cargo in The Desert Queen.mp4",1232,"Clutch Cargo's color Syncro-Vox adventures, 1959-60."],
-  ["Clutch Cargo: The Rocket Riot",1960,"clutchcargocartooonscollection","CLUTCH CARGO The Rocket Riot Episode 7.mp4",1203,"Clutch Cargo's color Syncro-Vox adventures, 1959-60."],
+  ["Clutch Cargo: The Case of Ripcord Van Winkle",1959,"ClutchCargoTheCaseOfRipcordVanWinkle_201508","Clutch Cargo - The Case Of Ripcord Van Winkle.mp4",1216,"Clutch Cargo's color Syncro-Vox adventures, 1959-60.",60],
+  ["Clutch Cargo: The Rocket Riot",1960,"CLUTCHCARGOTheRocketRiot","CLUTCH_CARGO_The_Rocket_Riot.mp4",1203,"Clutch Cargo's color Syncro-Vox adventures, 1959-60.",60],
+  ["Clutch Cargo: The Fortune Cookie Caper",1959,"ClutchCargoTheFortuneCookieCaper_201603","Clutch Cargo - The Fortune Cookie Caper.mp4",1192,"Clutch Cargo's color Syncro-Vox adventures, 1959-60.",60],
+  ["Clutch Cargo: The Smog Smuggler",1959,"ClutchCargoTheSmogSmuggler","Clutch Cargo_ The Smog Smuggler.mp4",1226,"Clutch Cargo's color Syncro-Vox adventures, 1959-60.",60],
+  ["Clutch Cargo: Feather Fuddle",1959,"CLUTCHCARGOFeatherFuddle","CLUTCH CARGO_ Feather Fuddle.mp4",1241,"Clutch Cargo's color Syncro-Vox adventures, 1959-60.",60],
+  ["Clutch Cargo: The Friendly Head Hunters",1959,"CLUTCHCARGOTheFriendlyHeadHunters","CLUTCH_CARGO_The_Friendly_Head_Hunters.mp4",1168,"Clutch Cargo's color Syncro-Vox adventures, 1959-60.",60],
  ]},
  {num:0, call:"SPACEANG", name:"Space Angel", shows:[
-  ["Space Angel: Cosmic Combat",1962,"SpaceAngelCartoonsCollection","SpaceAngelCosmicCombat.mp4",1278,"Space Angel's color sci-fi TV adventures, 1962."],
-  ["Space Angel: Incident of the Loud Planet",1962,"SpaceAngelCartoonsCollection","SpaceAngelIncidentOfTheLoudPlanet.mp4",1569,"Space Angel's color sci-fi TV adventures, 1962."],
-  ["Space Angel: The Donovan Plan",1962,"SpaceAngelCartoonsCollection","SpaceAngelTheDonavanPlan.mp4",1289,"Space Angel's color sci-fi TV adventures, 1962."],
-  ["Space Angel: The National Bank Chase, Part 1",1962,"space-angel-power-failure","Space Angel/Space Angel   The National Bank Chase   Part 1.mp4",291,"Space Angel's color sci-fi TV adventures, 1962."],
-  ["Space Angel: The Light Barrier",1962,"Space-Angel-Episode-Collection","Space Angel - The Light Barrier - S01E08 (episodes 036-40) .mp4",733,"Space Angel's color sci-fi TV adventures, 1962."],
-  ["Space Angel: Rescue Mission",1962,"SpaceAngelCartoonsCollection","SpaceAngelRescueMission1.mp4",1513,"Space Angel's color sci-fi TV adventures, 1962."],
+  ["Space Angel: The National Bank Chase, Part 1",1962,"space-angel-power-failure","Space Angel/Space Angel   The National Bank Chase   Part 1.mp4",291,"Space Angel's color sci-fi TV adventures, 1962.",30],
+  ["Space Angel: The National Bank Chase, Part 2",1962,"space-angel-power-failure","Space Angel/Space Angel   The National Bank Chase   Part 2.mp4",221,"Space Angel's color sci-fi TV adventures, 1962.",20],
+  ["Space Angel: The National Bank Chase, Part 3",1962,"space-angel-power-failure","Space Angel/Space Angel   The National Bank Chase   Part 3.mp4",298,"Space Angel's color sci-fi TV adventures, 1962.",20],
+  ["Space Angel: The National Bank Chase, Part 4",1962,"space-angel-power-failure","Space Angel/Space Angel   The National Bank Chase   Part 4.mp4",299,"Space Angel's color sci-fi TV adventures, 1962.",20],
+  ["Space Angel: The National Bank Chase, Part 5",1962,"space-angel-power-failure","Space Angel/Space Angel   The National Bank Chase   Part 5.mp4",305,"Space Angel's color sci-fi TV adventures, 1962.",20],
+  ["Space Angel: Incident of the Loud Planet, Part 1",1962,"space-angel-power-failure","Space Angel/Classic Cartoons - Space Angel-Incident of the Loud Planet-Part One.mp4",587,"Space Angel's color sci-fi TV adventures, 1962.",20],
+  ["Space Angel: Incident of the Loud Planet, Part 2",1962,"space-angel-power-failure","Space Angel/Cartoons - Space Angel-Incident of the Loud Planet-Part Two.mp4",385,"Space Angel's color sci-fi TV adventures, 1962.",20],
+  ["Space Angel: Incident of the Loud Planet, Part 3",1962,"space-angel-power-failure","Space Angel/Classic Cartoons - Space Angel-Incident of the Loud Planet-Part Three.mp4",413,"Space Angel's color sci-fi TV adventures, 1962.",20],
+  ["Space Angel: The Gladiators, Part 1",1962,"space-angel-power-failure","Space Angel/Space Angel-The Gladiators pt1.mp4",446,"Space Angel's color sci-fi TV adventures, 1962.",20],
+  ["Space Angel: The Gladiators, Part 2",1962,"space-angel-power-failure","Space Angel/Space Angel The Gladiators pt2.mp4",435,"Space Angel's color sci-fi TV adventures, 1962.",20],
  ]},
  {num:0, call:"STOOGES", name:"The New Three Stooges", shows:[
   ["The New Three Stooges: Let's Shoot the Player Piano Player",1965,"thenew3stoogestv","s01e03_Lets_Shoot_The_Player_Piano_Player.mp4",418,"Moe, Larry and Curly Joe in color cartoons, 1965."],
@@ -2180,8 +2233,8 @@ var CHANNELS = [
   ["Zoo Boo 2013",2013,"DoubleACS_ZooBoo2013","DoubleACS_ZooBoo2013.mp4",297,"A Halloween trip to the zoo, animals and costumes in full color, community television (CC)."],
  ]},
  {num:0, call:"INSECTS", name:"Insects & Spiders", shows:[
-  ["Butterfly Mystery",1956,"ButterflyMystery","ButterflyMystery.mp4",542,"Ants, bees, spiders and butterflies up close."],
-  ["Black Widow Spider: Her Life Cycle and Her Enemies",1960,"0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00","0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00_3mb.mp4",718,"Ants, bees, spiders and butterflies up close."],
+  ["Butterfly Mystery",1956,"ButterflyMystery","ButterflyMystery.mp4",542,"Ants, bees, spiders and butterflies up close.",null,null,"https://dn801202.us.archive.org/0/items/ButterflyMystery/ButterflyMystery.ogv"],
+  ["Black Widow Spider: Her Life Cycle and Her Enemies",1960,"0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00","0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00_3mb.mp4",718,"Ants, bees, spiders and butterflies up close.",null,null,"https://dn801208.us.archive.org/0/items/0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00/0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00_3mb.ogv"],
   ["Insects",1950,"insects","insects_512kb.mp4",587,"The insect world up close — ants, bees, spiders and butterflies, in color. Public domain."],
  ]},
  {num:0, call:"WEATHER", name:"Weather & Seasons", shows:[
@@ -2288,6 +2341,16 @@ Object.assign(NODES,{"E8HadleyvsTravers":"dn600304/0","showcase7":"dn600300/0",
  "holcamma-2018_Holbrook_Middle-High_School_Boys_Varsity_Baseball_Highlights":"dn601208/0",
  "scctvmn-Baseball_Highlights_-_State_AAA_Championship_Grand_Rapids_vs._Mahtomedi_-_6_18_21":"dn800307/0",
  "Wallys_Traffic_Ticket--Ozzie-Harriet":"dn600202/0"});
+/* Build 48: Clutch Cargo individual faststart items, direct nodes
+   verified 2026-12-30 (moov at head, 0.37-0.40 MB index). */
+Object.assign(NODES,{"ClutchCargoTheCaseOfRipcordVanWinkle_201508":"dn600206/0",
+ "CLUTCHCARGOTheRocketRiot":"dn600309/0",
+ "ClutchCargoTheFortuneCookieCaper_201603":"dn600302/0",
+ "ClutchCargoTheSmogSmuggler":"dn800304/0",
+ "CLUTCHCARGOFeatherFuddle":"dn801205/0",
+ "CLUTCHCARGOTheFriendlyHeadHunters":"dn800306/0",
+ "ButterflyMystery":"dn801202/0",
+ "0769_Black_Widow_Spider_Her_Life_Cycle_and_Her_Enemies_18_04_42_00":"dn801208/0"});
 
 /* Build 24: channels are renumbered cleanly in guide-section order
    (CH 2 upward), color-coded by category. Nothing removed: the
@@ -2406,6 +2469,67 @@ CHANNELS.forEach(function(ch){
 });
 
 var video=document.getElementById("video");
+/* ---------- Build 48: single audible player ----------
+   Every media element this page ever creates (the main player,
+   metadata warmers, the race preload) is registered here. On any
+   flip, pause or play, every non-current element is instantly
+   paused + muted + volume 0 + src removed + load() — the old
+   channel's audio cannot bleed under TUNING, a warmer can never
+   be audible, and the embed/HLS player for another channel is
+   torn down in the same beat. safePlay and the watchdogs assert
+   it continuously: at most ONE element is ever unmuted+playing,
+   and it is always the tuned channel's player. */
+var mediaRegistry=[];
+function registerMedia(el){
+  if(el&&mediaRegistry.indexOf(el)<0)mediaRegistry.push(el);
+  return el;
+}
+registerMedia(video);
+function silenceMedia(el){
+  if(!el)return;
+  try{el.pause();}catch(e){}
+  try{el.muted=true;}catch(e){}
+  try{el.volume=0;}catch(e){}
+  try{el.removeAttribute("src");}catch(e){}
+  try{if(el.load)el.load();}catch(e){}
+}
+/* Count of unmuted, playing, volume>0 media elements right now.
+   The embed counts only when it is the tuned channel, unmuted
+   per its own reports, and actually playing. */
+function audibleCount(){
+  var n=0;
+  mediaRegistry.forEach(function(el){
+    if(el&&!el.paused&&!el.muted&&(el.volume||0)>0)n++;
+  });
+  if(state&&state.show&&state.show.yt&&ytPlayerState===1
+     &&ytKnownMuted===false&&soundWanted&&soundVolume>0)n++;
+  return n;
+}
+function assertSingleAudible(){
+  mediaRegistry.slice().forEach(function(el){
+    if(el!==video&&el&&(!el.paused||!el.muted&&(el.volume||0)>0))silenceMedia(el);
+  });
+  if(state&&state.show&&!state.show.yt
+     &&typeof ytFrame!=="undefined"&&ytFrame&&ytFrame.getAttribute("src"))
+    teardownYt();
+  if(state&&state.show&&!state.show.hls&&hlsPlayer)destroyHls();
+  return audibleCount();
+}
+/* Kill everything that is not the incoming player, instantly,
+   before anything renders or loads. kind: "yt" | "hls" | "file".
+   keepMainSrc is for pause/play-to-live on the same show. */
+function killAllNonCurrent(kind,keepMainSrc){
+  mediaRegistry.slice().forEach(function(el){ if(el!==video)silenceMedia(el); });
+  if(typeof abortRace==="function")abortRace();
+  if(typeof abortAllWarm==="function")abortAllWarm();
+  if(kind!=="hls")destroyHls();
+  if(kind!=="yt")teardownYt();
+  if(!keepMainSrc){
+    try{video.pause();}catch(e){}
+    video.muted=true; video.volume=0;
+    video.removeAttribute("src"); if(video.load)video.load();
+  }
+}
 /* ---------- Local news live (HLS) ----------
    Build 25 fix: Chrome answers canPlayType("application/vnd.apple
    .mpegurl") with "maybe" but cannot actually play an .m3u8 set as
@@ -2419,9 +2543,12 @@ var video=document.getElementById("video");
    .m3u8. All 14 CBS manifests + variant playlists + segments
    verified 2026-12-29: HTTP 200/206, Access-Control-Allow-Origin
    *, avc1+mp4a — hls.js can fetch and play every one. */
-var hlsPlayer=null, hlsFragBufferedAt=0, hlsProgressAt=0;
+var hlsPlayer=null, hlsFragBufferedAt=0, hlsProgressAt=0, hlsGeneration=0;
 var newsSlate=document.getElementById("newsSlate");
 function showNewsSlate(show){
+  var st=document.getElementById("slateTitle");
+  if(st)st.classList.remove("show");
+  if(typeof posterFx!=="undefined"&&posterFx)posterFx.classList.remove("show");
   if(!newsSlate)return;
   var city=(show&&show.ch?show.ch.name:"Local News").replace(/\s*News Live$/,"");
   var el=document.getElementById("newsCity");
@@ -2429,7 +2556,20 @@ function showNewsSlate(show){
   newsSlate.classList.add("show");
 }
 function hideNewsSlate(){ if(newsSlate)newsSlate.classList.remove("show"); }
-function destroyHls(){ if(hlsPlayer){ try{hlsPlayer.destroy();}catch(e){} hlsPlayer=null; } }
+function destroyHls(){
+  /* Build 48 (CH 10 echo): exactly one hls.js instance can exist.
+     Destroy means stop loading, detach from the element, then
+     destroy — and the generation bump invalidates every callback
+     the old instance might still fire, so two instances can
+     never feed one element (the echo) or resurrect after a flip. */
+  hlsGeneration++;
+  if(hlsPlayer){
+    var old=hlsPlayer; hlsPlayer=null;
+    try{old.stopLoad();}catch(e){}
+    try{old.detachMedia();}catch(e){}
+    try{old.destroy();}catch(e){}
+  }
+}
 function mseSupported(){
   try{
     var MS=window.MediaSource||window.ManagedMediaSource;
@@ -2475,6 +2615,7 @@ function ensureHlsLib(cb){
 }
 function loadHls(show,token,reloads){
   destroyHls(); hlsFragBufferedAt=0; hlsProgressAt=0;
+  var gen=hlsGeneration;
   /* Build 47: previous channel's stream is cleared before the
      new manifest loads — no audio bleed under the city slate,
      and never two players feeding one element (the echo). */
@@ -2483,7 +2624,7 @@ function loadHls(show,token,reloads){
   reloads=reloads||0;
   showNewsSlate(show); /* slate up instantly; picture replaces it */
   var url=show.hls;
-  function stillCurrent(){ return token===tuneToken&&!state.paused&&state.show===show; }
+  function stillCurrent(){ return token===tuneToken&&state.show===show&&gen===hlsGeneration; }
   function scheduleReload(){
     /* Silent rejoin with backoff — slate/TUNING only, no wording.
        After several tries hand over to the normal silent re-tune. */
@@ -2496,6 +2637,9 @@ function loadHls(show,token,reloads){
     video.src=url; safePlay();
   }
   function startHlsJs(){
+    if(!stillCurrent())return;
+    if(hlsPlayer)destroyHls(); /* never a second instance */
+    gen=hlsGeneration;
     var netRetries=0, mediaRetries=0, bufferedOnce=false;
     /* startLevel auto (-1): manifests disagree on variant order
        (CBS ascending, WSVN/ABC10 descending), so level 0 is not
@@ -2508,16 +2652,16 @@ function loadHls(show,token,reloads){
       manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2,fragLoadingMaxRetry:2,
       manifestLoadingTimeOut:6000,levelLoadingTimeOut:6000,fragLoadingTimeOut:12000});
     hlsPlayer=hls;
-    hls.on(Hls.Events.MANIFEST_PARSED,function(){ hlsProgressAt=Date.now(); if(stillCurrent())safePlay(); });
+    hls.on(Hls.Events.MANIFEST_PARSED,function(){ if(hlsPlayer!==hls)return; hlsProgressAt=Date.now(); if(stillCurrent())safePlay(); });
     hls.on(Hls.Events.LEVEL_LOADED,function(){ hlsProgressAt=Date.now(); });
     hls.on(Hls.Events.FRAG_LOADED,function(){ hlsProgressAt=Date.now(); });
-    hls.on(Hls.Events.FRAG_BUFFERED,function(){
+    hls.on(Hls.Events.FRAG_BUFFERED,function(){ if(hlsPlayer!==hls)return;
       hlsFragBufferedAt=Date.now(); hlsProgressAt=Date.now();
       if(!bufferedOnce){ bufferedOnce=true; reloads=0; netRetries=0; mediaRetries=0; }
       if(stillCurrent()&&video.paused)safePlay();
     });
     hls.on(Hls.Events.ERROR,function(ev,data){
-      if(!stillCurrent()||!data||!data.fatal)return;
+      if(hlsPlayer!==hls||!stillCurrent()||!data||!data.fatal)return;
       if(data.type===Hls.ErrorTypes.NETWORK_ERROR){
         /* Manifest/level/frag fetch failed: restart loading a few
            times with growing pauses, then a fresh silent rejoin. */
@@ -2566,7 +2710,7 @@ var state={chIdx:0, lastIdx:0, show:null, progStart:0, progEnd:0, paused:false, 
    flip; a browser autoplay refusal may mute the element for that
    one start, but it never flips the viewer's choice back off —
    the next tap (including the flip tap itself) re-applies it. */
-var soundWanted=false, soundVolume=1, soundPillTimer=null;
+var soundWanted=false, soundVolume=1;
 
 /* ---------- JF Transit player: lazy-loaded on CH 135 only ----------
    Build 47: no hidden embed behind every channel. The player
@@ -2621,9 +2765,27 @@ function ytRetrySound(){
    embed hidden behind the opaque center-cover shield + poster
    slate, so the embed's center pause/play icon can never be
    seen — normal, mini or full-screen. */
-var ytRevealTimer=null, ytPlayingSince=0;
+var ytRevealTimer=null, ytPlayingSince=0, ytFirstAdvanceAt=0;
+/* Build 48: leaving CH 135 (or flipping anywhere else) tears the
+   embed down completely — mute + volume 0 + pause + src removed —
+   so no hidden player can bleed audio or flash its icon later. */
+function teardownYt(){
+  clearTimeout(ytRevealTimer); clearTimeout(ytPauseTimer);
+  clearInterval(ytSoundTimer);
+  if(typeof ytFrame!=="undefined"&&ytFrame&&(ytLoadedId||ytFrame.getAttribute("src"))){
+    ytCommand("mute"); ytCommand("setVolume",[0]); ytCommand("pauseVideo");
+    ytFrame.classList.remove("show");
+    ytFrame.removeAttribute("src");
+  }
+  if(typeof ytShield!=="undefined"&&ytShield){
+    ytShield.classList.remove("show"); ytShield.classList.remove("cover");
+  }
+  ytLoadedId=null; ytPlayerState=-1; ytKnownTime=null; ytKnownMuted=null;
+  ytPlayingSince=0; ytFirstAdvanceAt=0; ytCtBaseline=null;
+}
 function ytCover(){
   clearTimeout(ytRevealTimer);
+  ytFirstAdvanceAt=0; /* reveal proof starts over on every cover */
   ytFrame.classList.remove("show");
   if(ytShield){ ytShield.classList.add("show"); ytShield.classList.add("cover"); }
   if(ytTuned()&&typeof showPoster==="function"&&state.show)showPoster(state.show);
@@ -2634,12 +2796,19 @@ function ytCover(){
    cover re-engages on every seek/pause/return/flip (callers call
    ytCover first), so the icon is never the thing on screen. */
 function ytReveal(){
+  /* Build 48: reveal ONLY on an advancing embed clock sustained
+     for a full second after the cover engaged (entry / Last /
+     Play / seek / pause all re-cover first). No sustained-state
+     fallback: a playing state without clock proof stays covered,
+     so the embed's center pause/play icon can never be seen. */
   if(!ytTuned()||state.paused||ytPlayerState!==1){ ytCover(); return; }
-  var clockAdvancing=lastYtAdvanceAt&&Date.now()-lastYtAdvanceAt<2500;
-  var sustained=ytPlayingSince&&Date.now()-ytPlayingSince>2000;
-  if(!clockAdvancing&&!sustained){
+  var nowMs=Date.now();
+  var clockAdvancing=lastYtAdvanceAt&&nowMs-lastYtAdvanceAt<1500;
+  if(!ytFirstAdvanceAt||!clockAdvancing||nowMs-ytFirstAdvanceAt<1000){
     clearTimeout(ytRevealTimer);
-    ytRevealTimer=setTimeout(function(){ if(ytTuned()&&ytPlayerState===1&&!state.paused)ytReveal(); },450);
+    ytRevealTimer=setTimeout(function(){
+      if(ytTuned()&&ytPlayerState===1&&!state.paused)ytReveal();
+    },250);
     return;
   }
   ytFrame.classList.add("show");
@@ -2673,7 +2842,7 @@ function onYtState(s){
     }else{
       /* Warming in the background: always silent, and pause shortly
          after first picture so it isn't streaming unseen all day. */
-      ytCommand("mute");
+      ytCommand("mute"); ytCommand("setVolume",[0]);
       clearTimeout(ytPauseTimer);
       ytPauseTimer=setTimeout(function(){ if(!ytTuned()) ytCommand("pauseVideo"); },1500);
     }
@@ -2723,6 +2892,7 @@ window.addEventListener("message",function(e){
       else if(advancing&&ytTuned()){
         ytPlayerState=1; /* advancing clock = confirmed playing */
         lastYtAdvanceAt=Date.now();
+        if(!ytFirstAdvanceAt)ytFirstAdvanceAt=lastYtAdvanceAt;
         if(typeof attempt!=="undefined"&&attempt){ attempt.succeeded=true; attempt.stallStage=0; }
         ytReveal(); ytSyncSound();
       }
@@ -2752,7 +2922,8 @@ function warmYTShow(show){
   var prog=programAt(show.ch,Date.now()/1000);
   if(prog.show!==show)return;
   ytLoadedId=show.yt; ytPlayerState=-1; ytKnownTime=null; ytKnownMuted=null;
-  ytFrame.src=ytEmbedSrc(show,prog.offset);
+  ytFirstAdvanceAt=0;
+  ytFrame.src=ytEmbedSrc(show,prog.offset); /* autoplay muted; volume forced 0 until tuned */
   var img=new Image(); img.src=show.poster;
 }
 function fmtTime(d){var h=d.getHours(),m=d.getMinutes(),ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+(m<10?"0":"")+m+" "+ap;}
@@ -2886,23 +3057,33 @@ if(video.requestVideoFrameCallback){
    a fresh cap the same way. No event-dependent stuck state is
    possible: even if every playing/frame/clock proof is missed,
    this timer still fires. */
-var TUNING_MAX_MS=7000; /* hard cap well inside ~12s, margin for flip timing */
+var TUNING_MAX_MS=5500; /* hard cap well inside ~12s, margin for flip timing */
 var tuningCapTimer=null, tuningCapDeadline=0, tuningSuppressed=false;
 function hideTuning(){ tuningEl.classList.remove("show"); }
 var posterWanted="";
 function showPoster(show){
-  if(!posterFx||!show||!show.poster)return;
+  if(!show)return;
   hideNewsSlate();
+  /* Build 48 instant slate: gradient + channel/title text are up
+     the instant a flip starts, even with no poster picture; the
+     poster image swaps in behind the text when it arrives. */
+  var st=document.getElementById("slateTitle");
+  if(st){
+    var ch=show.ch||CHANNELS[state.chIdx];
+    document.getElementById("slateCh").textContent="CH "+ch.num+" \u00b7 "+ch.name.toUpperCase();
+    document.getElementById("slateT").textContent=show.title;
+    st.classList.add("show");
+  }
+  if(!posterFx)return;
+  if(!show.poster){
+    posterWanted="";
+    posterFx.src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    posterFx.classList.add("show");
+    return;
+  }
   if(posterFx.getAttribute("src")===show.poster){
     posterWanted=show.poster; posterFx.classList.add("show"); return;
   }
-  /* Never leave the previous show's poster (its title card) on
-     screen while the new one loads — that is how a flip could
-     briefly show one refuge's title over another's listing.
-     Clear the picture, but keep the slate itself up: its color
-     gradient covers the screen instantly, so a flip or a
-     between-shows join never sits on a black frame (CH 25/61)
-     while the new poster loads behind it. */
   posterWanted=show.poster;
   posterFx.src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; /* clear last show bitmap */
   posterFx.classList.add("show");
@@ -2917,6 +3098,8 @@ function showPoster(show){
 function hidePoster(){
   posterWanted="";
   if(posterFx)posterFx.classList.remove("show");
+  var st=document.getElementById("slateTitle");
+  if(st)st.classList.remove("show");
   hideNewsSlate();
 }
 function expireTuningCap(){
@@ -2982,7 +3165,8 @@ function tuneDeadline(show,isBackup){
      96/125) sat on a static slate while extensions ran. The
      scheduled show still gets a real few seconds; then the SAME
      title on its alternate host, then one backup. */
-  if(show&&show.pilot)return isBackup?3000:3800;
+  if(attempt&&attempt.usedAlt)return 2200; /* same title, alternate host: prove it fast */
+  if(show&&show.pilot)return isBackup?2400:2800;
   var fast=["MUSICAL","DOCNOW","BLEEP","SPACEANG"].indexOf(fastCall)>=0;
   /* Build 43: a local-news channel has no other-city swap to
      fall back on (by design — see fastPoolFor), so its own
@@ -2992,10 +3176,10 @@ function tuneDeadline(show,isBackup){
      is a few real seconds, still inside the TUNING cap, and
      the watchdog extends further while data is flowing. */
   if(show&&show.hls)return 5200;
-  if(isBackup)return fast?1200:1500;
-  if(fast)return 2000;
+  if(isBackup)return 2400;
+  if(fast)return 2400;
   var mins=(show?show.dur:600)/60;
-  return Math.round(Math.min(3000,Math.max(2200,2200+mins*8)));
+  return Math.round(Math.min(2800,Math.max(2400,2200+mins*8)));
 }
 /* Fast, color, audible shows used only when a channel's own lineup
    cannot produce a moving picture in time. The pool is matched to
@@ -3176,8 +3360,9 @@ function fastPoolFor(ch){
 var raceEl=null, raceUrl="", raceTimer=null;
 function abortRace(){
   clearTimeout(raceTimer); raceTimer=null;
-  if(raceEl){ try{raceEl.pause();}catch(e){}
-    raceEl.removeAttribute("src"); if(raceEl.load)raceEl.load(); raceEl=null; }
+  if(raceEl){ silenceMedia(raceEl);
+    var ri=mediaRegistry.indexOf(raceEl); if(ri>=0)mediaRegistry.splice(ri,1);
+    raceEl=null; }
   raceUrl="";
 }
 /* Build 45: the ONE pilot backup candidate — shortest color,
@@ -3185,7 +3370,11 @@ function abortRace(){
    title). Race-preload warms exactly this show's index and
    attemptNext loads exactly this show, so a last-resort backup
    starts fast and the listing changes once, atomically. */
-function pilotBackupPick(ch){
+function backupPick(ch){
+  /* Build 48: the ONE backup candidate on any channel — shortest
+     color, pool-safe, same-channel show that is not the locked
+     title. Race-preload warms exactly this show and attemptNext
+     loads exactly this show, once, with an atomic rename. */
   var cands=ch.shows.filter(function(sh){
     return !sh.yt&&!sh.hls&&sh.dur>=80&&poolSafe(sh,ch)
       &&(!attempt||!attempt.tried[showKey(sh)]);
@@ -3197,12 +3386,13 @@ function pilotBackupPick(ch){
   cands.sort(function(a,b){return a.dur-b.dur;});
   return cands[0]||null;
 }
+var pilotBackupPick=backupPick;
 function racePreload(ch,exclude){
   abortRace();
   if(!ch||document.hidden)return;
   var pick=null;
-  if(exclude&&exclude.pilot){
-    pick=pilotBackupPick(ch);
+  if(exclude){
+    pick=backupPick(ch);
   }else{
     var cands=ch.shows.filter(function(sh){
       return sh!==exclude&&!sh.yt&&!sh.hls&&sh.dur>=80&&sh.dur<=1800&&poolSafe(sh,ch);
@@ -3213,8 +3403,8 @@ function racePreload(ch,exclude){
     pick=cands[0]||null;
   }
   if(!pick||!pick.url)return;
-  var v=document.createElement("video");
-  v.muted=true; v.playsInline=true;
+  var v=registerMedia(document.createElement("video"));
+  v.muted=true; v.volume=0; v.setAttribute("muted",""); v.playsInline=true;
   raceEl=v; raceUrl=pick.url;
   /* Build 45: metadata ONLY, and on pilot channels delayed
      until the primary has had a clear head start. Build 44
@@ -3224,37 +3414,19 @@ function racePreload(ch,exclude){
      The index in cache is enough for a fast last-resort start;
      aborted the instant the scheduled picture moves. */
   v.preload="metadata";
-  if(exclude&&exclude.pilot){
+  if(exclude){
     raceTimer=setTimeout(function(){
       if(raceEl!==v||document.hidden||pictureRecentlyMoving(2500))return;
       v.src=pick.url+((pick.head||0)>2?"#t="+Math.floor(pick.head):"");
-    },1200);
+    },600);
   }else{
     v.src=pick.url;
   }
 }
 function loadFastPoolShow(){
-  var ch=CHANNELS[state.chIdx], now=Date.now()/1000;
-  if(PILOT[ch.call])return false; /* build 45: pilot never cycles the pool */
-  var pool=fastPoolFor(ch);
-  if(!pool.length)return false;
-  /* Build 42: archive swaps start from the channel's shortest
-     title (fastest index), never a rotated pick — rotation
-     landed CH 71 on a feature instead of its shortest show.
-     Build 43: no rotation anywhere, and a hard same-channel
-     guard below — a swap candidate owned by any other
-     channel (above all another news city) is refused. */
-  for(var k=0;k<pool.length;k++){
-    var fb=pool[k];
-    if(!fb||fb.ch!==ch)continue;
-    if(!attempt.tried[showKey(fb)]){
-      attempt.tried[showKey(fb)]=true;
-      attempt.fallbacks++; attempt.usedAlt=false; attempt.backup=true;
-      setTuning();
-      loadShow(fb,fb.head||0,now,now+(fb.hls?3600:fb.schedDur),{backup:true,keepAttempts:true});
-      return true;
-    }
-  }
+  /* Build 48: pool cycling is abolished. Recovery never rotates
+     through shows/titles within a tune (see attemptNext ladder:
+     same-title alternate, one backup rename, retry same title). */
   return false;
 }
 /* Build 47: previous channel audio dies the instant a flip
@@ -3262,17 +3434,13 @@ function loadFastPoolShow(){
    before anything renders or loads, so nothing bleeds under
    TUNING and old+new can never overlap (the echo). */
 function killPreviousAudio(nextIsYt){
-  try{ video.pause(); }catch(e){}
-  if(!nextIsYt&&(ytLoadedId||ytFrame.getAttribute("src"))){
-    ytCommand("mute"); ytCommand("pauseVideo");
-    ytFrame.classList.remove("show");
-    if(ytShield){ ytShield.classList.remove("show"); ytShield.classList.remove("cover"); }
-    ytFrame.removeAttribute("src"); /* lazy-load only on CH 135 */
-    ytLoadedId=null; ytPlayerState=-1; ytKnownTime=null; ytKnownMuted=null; ytPlayingSince=0;
-    clearInterval(ytSoundTimer);
-  }
+  /* Build 48: kept as the loadShow entry point; the work is the
+     single-audible kill above (warmers, race, embed, HLS, main). */
+  killAllNonCurrent(nextIsYt?"yt":"file"); /* incoming HLS recreates its one instance in loadHls */
 }
 function safePlay(){
+  if(state.paused){ try{video.pause();}catch(e){} return; }
+  assertSingleAudible(); /* only the tuned player may be audible */
   /* Sound choice carries across flips: re-apply it before every
      start (the flip tap is the user gesture browsers want). */
   video.volume=soundVolume;
@@ -3296,7 +3464,8 @@ function showKey(show){ return show.id+"|"+show.title; }
 function beginAttempts(show,start,end){
   attempt={tried:{},fallbacks:0,current:show,usedAlt:false,backup:false,
     schedShow:show,schedStart:start,schedEnd:end,
-    pilotBackupUsed:false,pilotAltFor:null,dataExtensions:0,
+    lockTitle:show.title,currentTitle:show.title,renamed:false,
+    pilotBackupUsed:false,pilotAltFor:null,altFor:null,dataExtensions:0,
     succeeded:false,nudged:false,stallStage:0,errorHandled:false,startedAt:Date.now(),flipAt:Date.now()};
   attempt.tried[showKey(show)]=true;
 }
@@ -3310,38 +3479,32 @@ function liveOffset(){
    named; reload that same show behind its slate after a pause
    and let the ladder run again for that title only. The
    listing never renames a second time. */
-function pilotRetrySame(){
+function retrySameTitle(){
+  /* Build 48 listing lock, end of ladder: reload the SAME title
+     already named (scheduled or the one backup), behind its
+     slate, for as long as it takes. The listing never renames a
+     second time and never cycles back to another show. */
   if(pictureRecentlyMoving(3000)){ markPictureMoving(); return; }
-  showPoster(state.show);
+  if(state.show&&state.show.yt)ytCover(); else showPoster(state.show);
   setTuning();
   var chIdx=state.chIdx, show=state.show;
   setTimeout(function(){
     if(state.chIdx!==chIdx||state.paused||state.show!==show)return;
     if(pictureRecentlyMoving(3000)){ markPictureMoving(); return; }
-    if(document.hidden){ pilotRetrySame(); return; }
-    if(Date.now()/1000>=state.progEnd){ tune(chIdx,{quiet:true}); return; }
-    attempt.pilotAltFor=null; /* same title may try its alternate host again */
+    if(document.hidden){ retrySameTitle(); return; }
+    attempt.altFor=null; attempt.pilotAltFor=null; /* same title may try its alternate host again */
+    attempt.usedAlt=false;
     var now=Date.now()/1000;
-    loadShow(show,attempt.backup?(show.head||0):liveOffset(),
-      state.progStart,state.progEnd,
-      {backup:attempt.backup,keepAttempts:true});
-  },3000);
+    loadShow(show,show.yt?liveOffset():(attempt.backup?(show.head||0):liveOffset()),
+      state.progStart,Math.max(state.progEnd,now+600),
+      {backup:attempt.backup,keepAttempts:true,forceReload:!!show.yt});
+  },2500);
 }
+var pilotRetrySame=retrySameTitle;
 /* Everything on the channel failed (connection down, most
    likely). No banner, no dead end: hold the poster slate and
    TUNING, then tune the channel fresh after a short pause. */
-function silentRetry(){
-  if(pictureRecentlyMoving(3000)){ markPictureMoving(); return; }
-  showPoster(state.show); /* slate stays up; TUNING only if its cap hasn't expired */
-  setTuning();
-  var chIdx=state.chIdx;
-  setTimeout(function(){
-    if(state.chIdx!==chIdx||state.paused)return;
-    if(pictureRecentlyMoving(3000)){ markPictureMoving(); return; }
-    if(!document.hidden)tune(chIdx,{quiet:true,recovery:true});
-    else silentRetry();
-  },3000);
-}
+function silentRetry(){ retrySameTitle(); }
 /* One silent recovery step: embed reload first, then another
    show on the same channel (shortest first), then a quiet
    re-tune. Nothing on screen changes except the poster slate. */
@@ -3352,7 +3515,7 @@ function attemptNext(reason){
      or a clock that has genuinely stopped earns a swap. */
   if(!state.show.yt&&!video.error&&pictureRecentlyMoving(2000)){
     markPictureMoving();
-    console.log("[recover] CH "+CHANNELS[state.chIdx].num+" picture is moving — staying");
+    console.log("[recover] CH "+CHANNELS[state.chIdx].num+" picture is moving \u2014 staying");
     return;
   }
   if(state.show.yt&&ytLoadedId&&ytPlayerState===1
@@ -3362,108 +3525,60 @@ function attemptNext(reason){
     return;
   }
   var now=Date.now()/1000;
+  console.log("[recover] CH "+CHANNELS[state.chIdx].num+" "+reason+" \u2014 retrying automatically");
+  /* Build 48 listing lock — one ladder on EVERY channel, no
+     visible cycling ever:
+     1) SAME title on its alternate host (listing, now-bar,
+        poster and slate do not change at all), only when that
+        encode can actually play on this device.
+     2) ONE different-show backup: the pre-warmed shortest color
+        title on the same channel. loadShow renames listing/
+        now-bar/poster/slate atomically with the picture.
+     3) Retry that same named title behind its slate.
+     Local news is same-city only at every step; the JF embed
+     reloads the same video and never swaps to another listing. */
   if(state.show.hls){
-    /* Build 43: local news recovery is same-city only. A slow
-       or stuck city stream is reloaded fresh behind its own
-       city slate — never swapped to another city's news, a
-       generic pool, or a filler show, so the picture, audio,
-       slate and listing always stay the tuned city. The
-       watchdog only sends us here after the stream had its
-       full deadline plus data-flowing extensions, so this
-       reload is for a genuinely stuck join, not a slow one. */
     if(attempt.fallbacks<6){
       attempt.fallbacks++; attempt.usedAlt=false; attempt.backup=false;
       setTuning(); showNewsSlate(state.show);
       loadShow(state.show,0,now,now+3600,{keepAttempts:true});
       return;
     }
-    silentRetry(); return;
+    retrySameTitle(); return;
   }
-  if(now>=state.progEnd){ tune(state.chIdx,{quiet:true}); return; } /* slot rolled over: tune what's live now */
-  console.log("[recover] CH "+CHANNELS[state.chIdx].num+" "+reason+" — retrying automatically");
-  /* Embed player only: one reload. Archive streams skip straight
-     to a backup show — retrying the same title at its alternate
-     address re-downloads the same index from the same slow node. */
-  /* Build 45 pilot ladder — no visible cycling, ever:
-     1) SAME title on its alternate host (listing, now-bar and
-        poster do not change at all). Reached only on a stream
-        error, a no-data deadline, or a freeze that survived a
-        seek-nudge — never merely because 2s passed.
-     2) ONE different-show backup: the pre-warmed shortest
-        color title on the same channel. loadShow renames
-        listing/now-bar/poster atomically with the picture.
-     3) Quiet re-tune of the scheduled show behind the slate.
-     The generic multi-try pool below is never used on pilot
-     channels; that pool cycling every ~1.2s was the build-44
-     live failure. */
-  if(state.show.pilot&&!state.show.yt){
-    if(attempt.pilotAltFor!==showKey(state.show)
-        &&state.show.altUrl&&state.show.altUrl!==state.show.url){
-      attempt.pilotAltFor=showKey(state.show);
+  if(state.show.yt){
+    if(!attempt.usedAlt){
       attempt.usedAlt=true;
-      setTuning();
+      setTuning(); ytCover();
       loadShow(state.show,liveOffset(),state.progStart,state.progEnd,
-        {useAlt:true,backup:attempt.backup,keepAttempts:true});
+        {useAlt:true,backup:attempt.backup,keepAttempts:true,forceReload:true});
       return;
     }
-    if(!attempt.pilotBackupUsed){
-      var pfb=pilotBackupPick(CHANNELS[state.chIdx]);
-      if(pfb&&pfb!==state.show){
-        attempt.pilotBackupUsed=true;
-        attempt.tried[showKey(pfb)]=true;
-        attempt.fallbacks++; attempt.usedAlt=false; attempt.backup=true;
-        setTuning();
-        loadShow(pfb,pfb.head||0,now,now+pfb.schedDur,{backup:true,keepAttempts:true});
-        return;
-      }
-    }
-    pilotRetrySame(); return;
+    retrySameTitle(); return;
   }
-  if(state.show.yt&&!attempt.usedAlt){
+  if(attempt.altFor!==showKey(state.show)
+      &&state.show.altUrl&&state.show.altUrl!==state.show.url
+      &&encodePlayable(state.show.altUrl)){
+    attempt.altFor=showKey(state.show);
+    attempt.pilotAltFor=attempt.altFor;
     attempt.usedAlt=true;
     setTuning();
     loadShow(state.show,liveOffset(),state.progStart,state.progEnd,
-      {useAlt:true,backup:attempt.backup,keepAttempts:true,forceReload:true});
+      {useAlt:true,backup:attempt.backup,keepAttempts:true});
     return;
   }
-  if(attempt.fallbacks<1){
-    var ch=CHANNELS[state.chIdx];
-    /* Backup pool: proven-fast titles only — shortest first, and
-       nothing over 20 minutes. One same-channel try, then the
-       section pool: two same-channel deadlines in a row is what
-       kept TUNING up 6-13s. A channel with no short show at
-       all (long games, features) skips same-channel retries
-       entirely: another multi-MB index would only burn the
-       TUNING cap, so it goes straight to the section pool. */
-    var cands=ch.shows.slice().sort(function(a,b){return a.dur-b.dur;});
-    cands=cands.filter(function(s){return s.dur>=80&&s.dur<=1200&&!s.yt&&!s.hls&&poolSafe(s,ch);});
-    var colorCands=cands.filter(function(s){return colorSafe(s,ch);});
-    if(colorCands.length)cands=colorCands;
-    /* Channels whose shortest show runs over 20 min (80s
-       Computers, WWII in Color) still swap within their own
-       lineup first — another episode of the same show family
-       beats an off-topic section short. */
-    if(!cands.length)
-      cands=ch.shows.slice().sort(function(a,b){return a.dur-b.dur;})
-        .filter(function(s){return s.dur>=80&&s.dur<=3600&&!s.yt&&!s.hls&&poolSafe(s,ch);});
-      var colorCands2=cands.filter(function(s){return colorSafe(s,ch);});
-      if(colorCands2.length)cands=colorCands2;
-    for(var i=0;i<cands.length;i++){
-      if(!attempt.tried[showKey(cands[i])]){
-        var fb=cands[i];
-        attempt.tried[showKey(fb)]=true;
-        attempt.fallbacks++; attempt.usedAlt=false; attempt.backup=true;
-        setTuning();
-        /* Backup starts at its beginning (past any head-trimmed
-           intro card): index and first picture arrive together,
-           which is the fastest possible start. */
-        loadShow(fb,fb.head||0,now,now+fb.schedDur,{backup:true,keepAttempts:true});
-        return;
-      }
+  if(!attempt.renamed&&!attempt.pilotBackupUsed){
+    var fb=backupPick(CHANNELS[state.chIdx]);
+    if(fb&&fb!==state.show&&fb.title!==attempt.currentTitle){
+      attempt.pilotBackupUsed=true;
+      attempt.tried[showKey(fb)]=true;
+      attempt.fallbacks++; attempt.usedAlt=false; attempt.backup=true;
+      setTuning();
+      loadShow(fb,fb.head||0,now,now+fb.schedDur,{backup:true,keepAttempts:true});
+      return;
     }
   }
-  if(attempt.fallbacks<6&&loadFastPoolShow())return;
-  silentRetry();
+  retrySameTitle();
 }
 /* Archive-stream watchdog: deadline while tuning, freeze detector
    while playing. Timers pause while the tab is hidden or the
@@ -3494,6 +3609,7 @@ function startWatchdog(token){
       return;
     }
     var nowMs=Date.now(), ct=video.currentTime||0;
+    assertSingleAudible();
     /* Belt and braces: if the cap timer was throttled (hidden tab),
        the watchdog enforces the same 12s deadline. */
     if(tuningCapDeadline&&nowMs>=tuningCapDeadline)expireTuningCap();
@@ -3555,8 +3671,8 @@ function startWatchdog(token){
           safePlay();
           return;
         }
-        if(state.show&&state.show.pilot
-            &&nowMs-(attempt.loadAt||attempt.startedAt)<6500
+        if(state.show&&!state.show.hls
+            &&nowMs-(attempt.loadAt||attempt.startedAt)<4500
             &&attempt.bufferGrowing&&bufferedAhead()>0.5){
           /* Build 47: a static frame / readyState alone is NOT
              "picture coming" — that reading kept frozen slates
@@ -3662,6 +3778,10 @@ function startYtWatchdog(token){
     if(ytKnownTime!==null&&(lastYtT===null||ytKnownTime<lastYtT-0.5||ytKnownTime-lastYtT>=5))
       lastYtT=ytKnownTime; /* seek / new show: re-baseline only */
     if(lastYtAdvanceAt>lastAdvanceAt)lastAdvanceAt=lastYtAdvanceAt;
+    /* Revealed but the clock stopped: cover before any embed
+       icon can appear, and restart the advancing-clock proof. */
+    if(ytFrame.classList.contains("show")
+        &&(!lastYtAdvanceAt||nowMs-lastYtAdvanceAt>2000))ytCover();
     if(!attempt)return;
     if(!attempt.succeeded){
       if(nowMs-attempt.startedAt>=(attempt.usedAlt?8000:10000))
@@ -3697,7 +3817,21 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
     progStart=Date.now()/1000; progEnd=progStart+3600;
     opts={keepAttempts:!!opts.keepAttempts,recovery:!!opts.recovery};
   }
+  /* Build 48 listing lock: within a tune, a recovery load may
+     name the locked title, or rename ONCE to the one backup.
+     Anything else (a cycle back, a pool rotation, a different
+     JF video) is refused and the named title reloads instead. */
+  if(opts.keepAttempts&&attempt&&show&&show.title!==attempt.currentTitle){
+    if(attempt.renamed||!opts.backup){
+      show=attempt.current; offsetSec=liveOffset();
+      progStart=state.progStart; progEnd=Math.max(state.progEnd,Date.now()/1000+600);
+      opts={keepAttempts:true,backup:attempt.backup,forceReload:!!show.yt};
+    }else{
+      attempt.renamed=true; attempt.currentTitle=show.title;
+    }
+  }
   if(!opts.keepAttempts||!attempt)beginAttempts(show,progStart,progEnd);
+  if(typeof pokePills==="function")pokePills();
   attempt.current=show; attempt.succeeded=false; attempt.nudged=false;
   attempt.stallStage=0; attempt.errorHandled=false; attempt.startedAt=Date.now();
   attempt.loadAt=Date.now(); attempt.dataExtensions=0;
@@ -3752,7 +3886,7 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
     destroyHls(); video.pause(); video.removeAttribute("src"); if(video.load)video.load();
     video.muted=!soundWanted; video.volume=soundVolume;
     clearInterval(watchdogTimer); clearTimeout(ytPauseTimer);
-    ytPlayingSince=0; resetPictureTracking();
+    ytPlayingSince=0; ytFirstAdvanceAt=0; resetPictureTracking();
     ytCover(); /* covered before any seek/load: no center icon, ever */
     if(opts.forceReload){ ytLoadedId=null; ytPlayerState=-1; ytKnownTime=null; ytKnownMuted=null; }
     if(ytLoadedId===show.yt){
@@ -3922,7 +4056,16 @@ video.addEventListener("error",function(){
   if(attempt)attempt.errorHandled=true;
   attemptNext("stream error");
 },true);
-video.addEventListener("ended",function(){ if(!state.paused)tune(state.chIdx,{quiet:true}); });
+video.addEventListener("ended",function(){
+  if(state.paused||!state.show||state.show.yt||state.show.hls)return;
+  if(state.backup||(attempt&&attempt.renamed)){
+    var now=Date.now()/1000;
+    loadShow(state.show,state.show.head||0,now,now+state.show.schedDur,
+      {backup:true,keepAttempts:true});
+    return;
+  }
+  tune(state.chIdx,{quiet:true});
+});
 
 /* ---------- now bar ---------- */
 function updateNowBar(){
@@ -3993,6 +4136,13 @@ function tickProgress(){
   }
   if(left<=0){
     if(state.show.hls){ state.progStart=now; state.progEnd=now+3600; renderGuide(); return; }
+    /* Listing lock: a backup title, or a title still tuning,
+       never rolls over to a different listing mid-tune. The
+       named show keeps its slot until the viewer flips; only a
+       scheduled show that actually played rolls to what's next. */
+    if(state.backup||(attempt&&(attempt.renamed||!attempt.succeeded))){
+      state.progEnd=now+600; renderGuide(); return;
+    }
     tune(state.chIdx,{quiet:true}); return;
   }
   if(left<240){
@@ -4089,6 +4239,28 @@ rowsEl.addEventListener("click",function(e){
    on now, joined in progress. No resume-where-paused, no seek, no
    start-over. Missed it? Too bad, like real TV. */
 var soundCta=document.getElementById("soundCta");
+/* Build 48 pills: BOTH on-picture pills (Sound + Pause) show on
+   interaction and fade off the picture 2s after the last one.
+   Interaction = tap/move/touch on the screen, a flip, a control
+   press, a key. Nothing else brings them back; the remote and
+   mini-bar controls below the picture are always there. */
+var pillTimer=null;
+function pokePills(){
+  var pc=document.getElementById("pauseCta");
+  if(soundCta)soundCta.classList.remove("faded");
+  if(pc)pc.classList.remove("faded");
+  clearTimeout(pillTimer);
+  pillTimer=setTimeout(function(){
+    pillTimer=null;
+    if(soundCta)soundCta.classList.add("faded");
+    var p2=document.getElementById("pauseCta");
+    if(p2)p2.classList.add("faded");
+  },2000);
+}
+["pointerdown","pointermove","touchstart"].forEach(function(ev){
+  document.getElementById("screen").addEventListener(ev,function(){ pokePills(); },{passive:true});
+});
+document.addEventListener("keydown",function(){ pokePills(); });
 function syncControls(){
   /* Build 47: controls mirror the viewer's sound CHOICE
      (soundWanted), which carries across flips. Yellow = tap to
@@ -4101,15 +4273,8 @@ function syncControls(){
   soundCta.textContent=soundWanted?"🔊 Sound on · Mute":"🔊 Tap for sound";
   soundCta.classList.toggle("on",soundWanted);
   soundCta.setAttribute("aria-pressed",soundWanted?"true":"false");
-  if(soundWanted){
-    /* Schedule once — repeated syncControls (playing, flips)
-       must not keep pushing the fade out. */
-    if(!soundPillTimer&&!soundCta.classList.contains("faded"))
-      soundPillTimer=setTimeout(function(){ soundPillTimer=null; soundCta.classList.add("faded"); },2600);
-  }else{
-    clearTimeout(soundPillTimer); soundPillTimer=null;
-    soundCta.classList.remove("faded");
-  }
+  /* Pill fade is pokePills() only (build 48): syncControls runs
+     on playing/flips and must never resurrect or extend pills. */
   /* Pause/Play mirrors in the remote, on screen, and in the mini
      player — yellow ▶ Play while paused, dark ⏸ Pause while live. */
   var pb=document.getElementById("pauseBtn"), pc=document.getElementById("pauseCta"),
@@ -4149,7 +4314,7 @@ function applySoundChoice(){
 function toggleMute(){
   soundWanted=!soundWanted;
   if(soundWanted&&soundVolume<=0)soundVolume=1;
-  clearTimeout(soundPillTimer); soundPillTimer=null; soundCta.classList.remove("faded"); /* show the new state, then it fades */
+  pokePills(); /* show the new state, then it fades */
   applySoundChoice();
 }
 /* If a browser forced one start muted despite sound being on,
@@ -4171,7 +4336,7 @@ function onVolumeInput(el){
   var v=parseInt(el.value,10)/100;
   soundVolume=v;
   soundWanted=v>0;
-  clearTimeout(soundPillTimer); soundPillTimer=null; soundCta.classList.remove("faded");
+  pokePills();
   applySoundChoice();
 }
 if(volSlider)volSlider.addEventListener("input",function(){ onVolumeInput(volSlider); });
@@ -4187,6 +4352,8 @@ soundCta.addEventListener("click",toggleMute);
 function pausePlayback(){
   if(state.paused||!state.show)return;
   state.paused=true;
+  pokePills();
+  killAllNonCurrent(state.show.yt?"yt":"file",true); /* warmers/race/embed-other die; main src kept for Play */
   clearTimeout(tuningTimer); clearInterval(watchdogTimer); clearInterval(ytWatchdogTimer); clearInterval(ytSoundTimer);
   clearTuningCap();
   hideTuning();
@@ -4201,6 +4368,7 @@ function pausePlayback(){
 function playToLive(){
   if(!state.paused)return;
   state.paused=false;
+  pokePills();
   var ch=CHANNELS[state.chIdx], now=Date.now()/1000, prog=programAt(ch,now);
   showBug("CH "+ch.num+" · LIVE");
   if(prog.show!==state.show||(!prog.show.yt&&(video.error||!video.getAttribute("src")))){
@@ -4263,7 +4431,7 @@ var screenEl=document.getElementById("screen");
    It never permanently covers the picture anywhere. */
 var volWrap=document.getElementById("volWrap"), volHideTimer=null;
 function showVolTemp(){
-  if(soundCta){ clearTimeout(soundPillTimer); soundPillTimer=null; soundCta.classList.remove("faded"); syncControls(); }
+  pokePills();
   if(!volWrap||volWrap.parentNode!==screenEl)return;
   volWrap.classList.add("show");
   clearTimeout(volHideTimer);
@@ -4397,6 +4565,13 @@ document.getElementById("screen").addEventListener("click",function(e){
 function rejoinLive(){
   if(state.paused)return; /* paused on purpose — stay frozen until Play */
   if(state.backup&&attempt&&attempt.succeeded)return; /* backup show is working — leave it */
+  if(attempt&&!attempt.succeeded){
+    /* Still tuning the locked title: poke its player, never
+       retune to whatever the schedule rolled to. */
+    if(state.show&&state.show.yt){ ytCover(); ytCommand("playVideo"); ytSyncSound(); }
+    else if(state.show&&!state.show.hls)safePlay();
+    return;
+  }
   if(pictureRecentlyMoving(3000))return; /* picture is moving — never retune away from it */
   var now=Date.now()/1000;
   if(state.show&&state.show.yt){tune(state.chIdx,{quiet:true});return;}
@@ -4594,37 +4769,26 @@ function pumpWarm(){
     var show=warmQueue.splice(pick,1)[0];
     warmed[show.url]=true; warmActive++;
     (function(show){
-      var v=document.createElement("video"), done=false;
-      v.muted=true; v.playsInline=true;
-      function finish(){
+      /* Build 48: warmers NEVER play. Muted + volume 0 +
+         metadata-only, registered so any flip silences them
+         instantly. The index in cache is the whole point. */
+      var v=registerMedia(document.createElement("video")), done=false;
+      v.muted=true; v.volume=0; v.setAttribute("muted",""); v.playsInline=true;
+      v.preload="metadata";
+      function finish() {
         if(done)return; done=true; warmActive--;
         delete warmEls[show.url];
-        try{v.pause();}catch(e){}
-        v.removeAttribute("src"); if(v.load)v.load();
+        silenceMedia(v);
+        var ri=mediaRegistry.indexOf(v); if(ri>=0)mediaRegistry.splice(ri,1);
         if(!warmHold)pumpWarm(); /* an abort during a flip must not restart warming */
       }
       warmEls[show.url]=function(){ delete warmed[show.url]; finish(); };
       v.addEventListener("error",function(){delete warmed[show.url];finish();});
-      if(!isPhone()&&WARM_PRI[show.ch.call]!==undefined){
-        /* Priority channels get the deep warm: actually start the current film
-           muted at its live position until it can play, so both the
-           ~3 MB index and the picture at the live spot are cached
-           before anyone flips there. Torn down as soon as it can
-           play — it never streams unseen. */
-        var air=airingFor(show,Date.now()/1000);
-        var off=air.onair?Math.max(0,Date.now()/1000-air.start):0;
-        v.preload="auto";
-        v.addEventListener("loadeddata",function(){setTimeout(finish,2500);});
-        v.addEventListener("canplay",finish);
-        setTimeout(finish,30000);
-        v.src=show.url+(off>2?"#t="+Math.floor(off):"");
-        var p=v.play(); if(p&&p.catch)p.catch(function(){});
-      }else{
-        v.preload="metadata";
-        v.addEventListener("loadedmetadata",finish);
-        setTimeout(finish,45000);
-        v.src=show.url;
-      }
+      v.addEventListener("loadedmetadata",finish);
+      setTimeout(finish,45000);
+      var air=airingFor(show,Date.now()/1000);
+      var off=air.onair?Math.max(0,(show.head||0)+Date.now()/1000-air.start):(show.head||0);
+      v.src=show.url+(off>2?"#t="+Math.floor(off):"");
     })(show);
   }
 }
@@ -4650,10 +4814,10 @@ function queuePoster(show){
 }
 setInterval(function(){
   if(!posterQueue.length||document.hidden||warmHold||state.paused)return;
-  if(bufferedAhead()<20)return;
+  if(bufferedAhead()<12)return;
   var src=posterQueue.shift(); postersDone[src]=true;
   var img=new Image(); img.src=src;
-},2500);
+},1200);
 var lastSciFiPoster="";
 function warmCurrentShows(){
   /* Build 47: no hidden embed player behind other channels. The
@@ -4693,8 +4857,8 @@ function warmCurrentShows(){
   list.sort(function(a,b){
     /* Build 41: the measured-slow channels warm first, then
        nearest channels, then longest shows. */
-    var pa=WARM_PRI[a.ch.call]!==undefined?0:1,
-        pb=WARM_PRI[b.ch.call]!==undefined?0:1;
+    var pa=WARM_PRI[a.ch.call]!==undefined?WARM_PRI[a.ch.call]:999,
+        pb=WARM_PRI[b.ch.call]!==undefined?WARM_PRI[b.ch.call]:999;
     if(pa!==pb)return pa-pb;
     var da=chDist(a), db=chDist(b);
     return da!==db?da-db:b.dur-a.dur;
@@ -4707,6 +4871,14 @@ function warmCurrentShows(){
      candidate is race-preloaded (metadata, delayed) only
      during an actual flip. */
   list.forEach(function(s){queueWarm(s,false);});
+  /* Build 48: also prewarm (metadata only) the ONE backup
+     candidate on pilot channels, so a last-resort rename starts
+     with its index cached instead of restarting the wait. */
+  CHANNELS.forEach(function(ch){
+    if(!PILOT[ch.call]||ch===CHANNELS[state.chIdx])return;
+    var bk=backupPick(ch);
+    if(bk)queueWarm(bk,false);
+  });
   /* Priority-channel rollover: warm the next film before the current
      one ends, and keep its picture ready so the flip shows
      something instantly. */
@@ -4744,7 +4916,7 @@ video.setAttribute("playsinline","");
 video.setAttribute("webkit-playsinline","");
 tune(0,{quiet:true});
 showBug("CH "+CHANNELS[0].num+" · "+CHANNELS[0].call);
-syncControls();
+syncControls(); pokePills();
 /* Build 47: the JF embed is NOT warmed in the background — no
    hidden player behind every channel. It lazy-loads on CH 135
    (a tap on its guide row starts it a beat early). */
