@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="build" content="50" />
+<meta name="build" content="51" />
 <meta http-equiv="Cache-Control" content="no-cache" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta name="theme-color" content="#0a1e63" />
@@ -503,7 +503,53 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
 "use strict";
-/* Build 50 — final pilot fix after Build 49 live (20/20 first
+/* Build 51 — pilot stability fix after Build 50 live (JF
+   branding fixed, CH 7 moving with audio). Remaining defects:
+   listing/time jumps on short pilot titles (CH 7/26/76),
+   guide/player/highlights mismatch, guide ends in the current
+   minute, brief audio bleed while tuning (CH 76/87/125/10),
+   CH 87 frozen frame, CH 18 silent commercial slate.
+   Fixes:
+   (1) ONE schedule, locked slots. Every pilot title now owns
+   a scheduled slot of at least 15 minutes: longer-form titles
+   keep their real slot; a short title's slot is a whole
+   number of invisible loops of itself (slot = loops x
+   playable length, >=900s), joined in progress at the loop
+   position and looped at its playable end — never renamed
+   mid-slot. Guide, player, now-bar, Up-next and highlights
+   all read that same schedule (highlights show what is on
+   now on their channels, re-rendered with the guide and
+   atomically on every rename); a rename happens only when
+   the slot truly ends or the one backup takes over, and
+   loadShow renames every surface in the same beat. Displayed
+   end/start minutes are the scheduled instant rounded up to
+   the minute, so an end never reads as the current minute,
+   and Ends = guide end = next start = first Up-next time.
+   Arbitrary +240s/+600s end extensions are gone: a held or
+   backup slot extends by whole loops on its own grid.
+   (2) No audio bleed: prior audio is killed in tune()
+   before static/bug/scroll/render, and the incoming channel
+   starts muted behind an audio gate that only opens when
+   presented frames/clock prove the picture is moving (or
+   the viewer taps Sound). Recovery/stall slates re-close
+   the gate, so no channel's audio ever plays over TUNING
+   or another channel's slate.
+   (3) CH 87: The Killer Shrews (2.58 MB index, the frozen
+   frame) is out; Flash Gordon Conquers the Universe
+   Chapter 3 is in — probed 2026-12-30: faststart moov
+   0.60 MB at head, moving frames, -21.6 dB mean audio.
+   Stale direct nodes for Gila/Transparent/Wasp updated to
+   the hosts they now redirect to.
+   (4) CH 18 Baltimore: WMAR-2 stays. The only same-city
+   alternate official stream (CBS News Baltimore/WJZ) was
+   probed 2026-12-30 and was itself a silent promo slate
+   with third-party branding, while WMAR was carrying
+   actual Baltimore news with audio — swapping would trade
+   a station-side commercial slate for a silent branded
+   one. Same-city only; never another city.
+   135 channels, 21 sections, fastest direct streams only,
+   no third-party buttons, every prior rule preserved.
+   Build 50 — final pilot fix after Build 49 live (20/20 first
    pass; repeats CH 35/76/87/125 pass). Remaining failures:
    CH 7 repeat (Color of Space picture vs Our Alien Earth
    listing, then black/silent 30s across a minute boundary),
@@ -1448,7 +1494,7 @@
    seconds, then a silent swap.
    Bump this number (and the build meta tag) on every deploy so
    phones holding a stale cached copy can tell. */
-var BUILD=49;
+var BUILD=51;
 function isPhone(){
   return (window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)
     ||window.innerWidth<=980
@@ -1543,7 +1589,7 @@ var CHANNELS = [
   ["Flash Gordon Conquers the Universe: Chapter 1",1940,"flash_gordon1","flash_gordon_ep01_512kb.mp4",1106,"Flash, Dale and Dr. Zarkov rocket back to Mongo to stop Ming the Merciless. Chapter 1 of the serial."],
   ["Destination Earth",1956,"Destinat1956","Destinat1956_512kb.mp4",817,"A Martian visitor tours 1956 America in this color animated sci-fi short. Public domain.",60,35],
   ["The Giant Gila Monster",1959,"giant_gila_monster","giant_gila_monster_512kb.mp4",4423,"A hot-rodding teen, a missing couple, and a 70-foot lizard loose in Texas."],
-  ["The Killer Shrews",1959,"The_Killer_Shrews","The_Killer_Shrews_512kb.mp4",4134,"A hurricane traps a boat crew on an island overrun by dog-sized, venomous shrews."],
+  ["Flash Gordon Conquers the Universe: Chapter 3",1940,"flash_gordon3","flash_gordon_ep03_512kb.mp4",959,"Flash races to stop Ming's death dust from reaching Earth. Chapter 3: The Orb of Death."],
   ["The Amazing Transparent Man",1960,"TheAmazingTransparentMan1960","the-amazing-transparent-man_512kb.mp4",3438,"A crooked scientist turns a safecracker invisible to rob banks — but the invisibility is killing him."],
   ["Flash Gordon Conquers the Universe: Chapter 2",1940,"flash_gordon2","flash_gordon_ep02_512kb.mp4",875,"Ming's forces close in on Flash. Chapter 2: Freezing Torture."],
   ["Radar Men from the Moon: Chapter 1",1952,"radarmen1","radar1_512kb.mp4",1202,"Commando Cody rockets to the Moon to stop an invasion before it starts. Chapter 1: Moon Rocket."],
@@ -2443,6 +2489,8 @@ Object.assign(NODES,{"E8HadleyvsTravers":"dn600304/0","showcase7":"dn600300/0",
  "Wallys_Traffic_Ticket--Ozzie-Harriet":"dn600202/0"});
 /* Build 49: direct nodes for the replacement titles, verified
    2026-12-30 (faststart moov at head on every one). */
+Object.assign(NODES,{"flash_gordon3":"dn800203/0","giant_gila_monster":"dn800205/0",
+ "TheAmazingTransparentMan1960":"dn800203/0","The_Wasp_Women":"dn600203/0"});
 Object.assign(NODES,{"GentlemanJamesVsVenomSD":"dn601202/0",
  "MeanMarcAshVsSebastianKaneProWrestling":"dn600301/0",
  "SHOWCASE002":"dn801203/0","OnceUpon1956":"dn801202/0","Destinat1956":"ia600806/12","noveltoons-pd":"ia800500/33",
@@ -2489,7 +2537,7 @@ var PILOT_HEADS={
  "Little Audrey: Butterscotch and Soda":40,"Baby Huey: Quack-A-Doodle-Doo":40,
  "Till the Clouds Roll By":210,"Road to Bali":150,"Jack and the Beanstalk":150,"Nothing Sacred":90,
  "The General":120,"Sherlock Jr.":150,
- "Flash Gordon Conquers the Universe: Chapter 1":150,"Flash Gordon Conquers the Universe: Chapter 2":150,
+ "Flash Gordon Conquers the Universe: Chapter 1":150,"Flash Gordon Conquers the Universe: Chapter 2":150,"Flash Gordon Conquers the Universe: Chapter 3":150,
  "Destination Earth":60,"The Giant Gila Monster":150,"The Killer Shrews":150,
  "The Amazing Transparent Man":150,"Radar Men from the Moon: Chapter 1":150,"The Wasp Woman":150,
  "Horicon National Wildlife Refuge":90,"Aransas and Matagorda Island National Wildlife Refuges":60,
@@ -2563,7 +2611,16 @@ CHANNELS.forEach(function(ch){
     if(showUrl&&!encodePlayable(showUrl)&&showAlt&&encodePlayable(showAlt)){
       var swapU=showUrl; showUrl=showAlt; showAlt=swapU;
     }
-    return {title:s[0], year:s[1], id:s[2], file:s[3], dur:s[4], head:head, schedDur:s[4]-tail-head, desc:s[5], ch:ch, yt:yt, hls:hls,
+    /* Build 51 locked slots: playable length is dur-head-tail.
+       On pilot channels the scheduled slot is at least 15
+       minutes — a short title loops invisibly a whole number
+       of times inside its slot instead of rotating the
+       listing every few minutes. Longer titles keep their
+       real slot. One schedule drives guide/player/now-bar/
+       Up-next/highlights. */
+    var playDur=Math.max(30,s[4]-tail-head);
+    var loops=(PILOT[ch.call]&&!hls&&!yt&&playDur<900)?Math.ceil(900/playDur):1;
+    return {title:s[0], year:s[1], id:s[2], file:s[3], dur:s[4], head:head, playDur:playDur, loops:loops, schedDur:playDur*loops, desc:s[5], ch:ch, yt:yt, hls:hls,
       pilot:!!PILOT[ch.call],
       url:showUrl, altUrl:showAlt,
       webmOnly:!!showUrl&&!encodePlayable(showUrl),
@@ -2741,7 +2798,7 @@ function loadHls(show,token,reloads){
      new manifest loads — no audio bleed under the city slate,
      and never two players feeding one element (the echo). */
   try{ video.pause(); video.removeAttribute("src"); if(video.load)video.load(); }catch(e){}
-  video.volume=soundVolume; video.muted=!soundWanted;
+  video.volume=soundVolume; video.muted=true; /* Build 51 audio gate: opens on moving picture */
   reloads=reloads||0;
   showNewsSlate(show); /* slate up instantly; picture replaces it */
   var url=show.hls;
@@ -2865,6 +2922,26 @@ function sessionTitle(){ return tuneSession?tuneSession.title:(state.show?state.
    one start, but it never flips the viewer's choice back off —
    the next tap (including the flip tap itself) re-applies it. */
 var soundWanted=false, soundVolume=1;
+/* Build 51 audio gate: the incoming channel starts MUTED and
+   stays muted until presented frames / an advancing clock
+   prove its picture is moving (markPictureMoving opens the
+   gate), or the viewer explicitly taps Sound. Prior audio is
+   killed before the slate; new audio never plays over
+   TUNING, a poster slate, or a frozen frame — no bleed in
+   either direction on any flip. */
+var audioGateClosed=true;
+function closeAudioGate(){
+  audioGateClosed=true;
+  if(!(state&&state.show&&state.show.yt)){
+    try{video.muted=true;}catch(e){}
+  }
+}
+function openAudioGate(){
+  if(!audioGateClosed)return;
+  audioGateClosed=false;
+  if(state&&state.show&&state.show.yt)return; /* embed owns its sound */
+  if(soundWanted&&!state.paused){ video.volume=soundVolume; video.muted=false; }
+}
 
 /* ---------- JF Transit player: lazy-loaded on CH 135 only ----------
    Build 47: no hidden embed behind every channel. The player
@@ -3100,19 +3177,31 @@ function warmYTShow(show){
   var img=new Image(); img.src=show.poster;
 }
 function fmtTime(d){var h=d.getHours(),m=d.getMinutes(),ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+(m<10?"0":"")+m+" "+ap;}
+/* Build 51: a slot boundary is displayed as the minute it
+   completes in (rounded up), so a guide end never reads as
+   the current minute while minutes are still left, and the
+   Ends / guide-end / next-start / Up-next texts for one
+   instant are identical everywhere. */
+function fmtBoundary(epochSec){ return fmtTime(new Date(Math.ceil(epochSec/60)*60000)); }
 function fmtDur(sec){var m=Math.round(sec/60);if(m<60)return m+" min";return Math.floor(m/60)+"h "+(m%60? (m%60)+"m":"").trim();}
 function esc(s){return s.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});}
 
-/* What's on a channel at a given epoch-second: walk the daily loop. */
+/* What's on a channel at a given epoch-second. Build 51:
+   the loop runs on the epoch grid, not the calendar day —
+   a slot that starts before midnight ends after it, with no
+   midnight reset renaming listings mid-show. */
 function programAt(ch, epochSec){
-  var dayStart=new Date(epochSec*1000); dayStart.setHours(0,0,0,0);
-  var elapsed=epochSec-dayStart.getTime()/1000;
-  var pos=((elapsed%ch.total)+ch.total)%ch.total;
+  var pos=((epochSec%ch.total)+ch.total)%ch.total;
   var acc=0;
   for(var i=0;i<ch.shows.length;i++){
     if(pos<acc+ch.shows[i].schedDur){
       var start=epochSec-(pos-acc);
-      return {show:ch.shows[i], idx:i, start:start, end:start+ch.shows[i].schedDur, offset:(ch.shows[i].head||0)+(pos-acc)};
+      /* Build 51: inside a locked slot the picture position
+         is the loop position — joining a 3-minute title 11
+         minutes into its 15-minute slot lands 2 minutes into
+         the title, never past its end. */
+      var pd=ch.shows[i].playDur||ch.shows[i].schedDur;
+      return {show:ch.shows[i], idx:i, start:start, end:start+ch.shows[i].schedDur, offset:(ch.shows[i].head||0)+((pos-acc)%pd)};
     }
     acc+=ch.shows[i].schedDur;
   }
@@ -3150,6 +3239,15 @@ function scheduleAfter(ch, fromEnd, excludeTitle, count){
    extended (and the session end with it) before anything
    renders it. A confirmed show watched past its slot is left
    alone here — tickProgress rolls it over. */
+/* Build 51: the next slot boundary at least minAhead seconds
+   out, stepping by whole loops from the current end — every
+   extension stays on the schedule grid. */
+function slotEndAfter(show,end,minAhead){
+  var now=Date.now()/1000, pd=(show&&show.playDur)||(show&&show.schedDur)||600;
+  var e=end||now;
+  while(e<=now+(minAhead||60))e+=pd;
+  return e;
+}
 function ensureFutureEnd(){
   if(!state.show||state.show.hls||state.paused)return;
   var now=Date.now()/1000;
@@ -3157,7 +3255,11 @@ function ensureFutureEnd(){
   var young=tuneSession&&Date.now()-tuneSession.flipAt<240000;
   if(state.backup||young||(attempt&&!attempt.succeeded)
      ||(tuneSession&&!tuneSession.confirmed)){
-    state.progEnd=now+240;
+    /* Build 51: a held/backup/unconfirmed slot extends by
+       whole loops of the same title on its own grid — the
+       displayed end stays a real slot boundary, never an
+       invented now+4-minutes that then jumps again. */
+    state.progEnd=slotEndAfter(state.show,state.progEnd,60);
     if(tuneSession)tuneSession.end=state.progEnd;
   }
 }
@@ -3217,6 +3319,7 @@ function pictureRecentlyMoving(ms){
 }
 function markPictureMoving(){
   lastPictureAdvanceAt=Date.now();
+  openAudioGate(); /* Build 51: picture proven moving — sound may start */
   if(typeof abortRace==="function")abortRace();
   /* Build 30: brief/creeping movement hides TUNING but must NOT
      clear the cap. Clearing it let a stall seconds later re-arm a
@@ -3709,10 +3812,11 @@ function killPreviousAudio(nextIsYt){
 function safePlay(){
   if(state.paused){ try{video.pause();}catch(e){} return; }
   assertSingleAudible(); /* only the tuned player may be audible */
-  /* Sound choice carries across flips: re-apply it before every
-     start (the flip tap is the user gesture browsers want). */
+  /* Build 51: start muted behind the audio gate; the sound
+     choice is re-applied the instant the picture is proven
+     moving, so audio never precedes the picture. */
   video.volume=soundVolume;
-  video.muted=!soundWanted;
+  video.muted=audioGateClosed?true:!soundWanted;
   var p;
   try{ p=video.play(); }catch(e){ return; }
   if(p&&p.catch)p.catch(function(err){
@@ -3739,7 +3843,12 @@ function beginAttempts(show,start,end){
 }
 function liveOffset(){
   var now=Date.now()/1000;
-  return Math.max(0,Math.min(((state.show&&state.show.head)||0)+(now-state.progStart),(state.show?state.show.dur:0)-3));
+  if(!state.show)return 0;
+  /* Build 51: live position inside a locked slot is the loop
+     position, so recovery/Play land inside the title. */
+  var pd=state.show.playDur||state.show.schedDur||state.show.dur;
+  var into=state.show.yt?(now-state.progStart):((now-state.progStart)%pd);
+  return Math.max(0,Math.min((state.show.head||0)+into,state.show.dur-3));
 }
 /* Pilot end of ladder: primary, its alternate host and the one
    backup (plus its alternate) all failed — connection down,
@@ -3753,6 +3862,7 @@ function retrySameTitle(){
      slate, for as long as it takes. The listing never renames a
      second time and never cycles back to another show. */
   if(pictureRecentlyMoving(3000)){ markPictureMoving(); return; }
+  closeAudioGate(); /* Build 51 */
   if(state.show&&state.show.yt)ytCover(); else showPoster(state.show);
   setTuning();
   var chIdx=state.chIdx, show=state.show;
@@ -3764,7 +3874,7 @@ function retrySameTitle(){
     attempt.usedAlt=false;
     var now=Date.now()/1000;
     loadShow(show,show.yt?liveOffset():(attempt.backup?(show.head||0):liveOffset()),
-      state.progStart,Math.max(state.progEnd,now+600),
+      state.progStart,slotEndAfter(show,state.progEnd,60),
       {backup:attempt.backup,keepAttempts:true,forceReload:!!show.yt});
   },(state.show&&state.show.ch&&state.show.ch.call==="DOCNOW")?700
     :(tuneSession&&tuneSession.capExpired)?1800:1500);
@@ -3782,6 +3892,7 @@ function silentRetry(){ retrySameTitle(); }
    re-tune. Nothing on screen changes except the poster slate. */
 function attemptNext(reason,forceBackup){
   if(state.paused||document.hidden||!attempt||!state.show)return;
+  closeAudioGate(); /* Build 51: recovery slate is silent until picture moves */
   /* A moving picture is never swapped away from, however slow or
      stuttery the stream is. Only a real stream error (video.error)
      or a clock that has genuinely stopped earns a swap. */
@@ -4038,6 +4149,7 @@ function startWatchdog(token){
         attemptNext("picture froze after flip");
       }else if(attempt.stallStage===0){
         attempt.stallStage=1;
+        closeAudioGate(); /* Build 51: a frozen frame carries no audio */
         if(state.show&&state.show.poster)showPoster(state.show);
         if(state.show&&state.show.hls)showNewsSlate(state.show);
         setTuning();
@@ -4124,6 +4236,7 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
      while the player boots. */
   if(show&&show.yt){ killPreviousAudio(true); ytCover(); clearTimeout(ytCoverGuardTimer); }
   else killPreviousAudio(false); /* silence first, before any render/load */
+  closeAudioGate(); /* Build 51: incoming audio waits for moving picture */
   /* Build 43 hard guard: a local-news channel only ever loads
      its own city's stream. If any caller ever hands loadShow
      another city's show while a news channel is tuned, the
@@ -4148,7 +4261,7 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
       attempt.currentTitle=show.title;
     }else if(attempt.renamed||!opts.backup){
       show=attempt.current; offsetSec=liveOffset();
-      progStart=state.progStart; progEnd=Math.max(state.progEnd,Date.now()/1000+600);
+      progStart=state.progStart; progEnd=slotEndAfter(show,state.progEnd,60);
       opts={keepAttempts:true,backup:attempt.backup,forceReload:!!show.yt};
     }else{
       attempt.renamed=true; attempt.currentTitle=show.title;
@@ -4180,6 +4293,7 @@ function loadShow(show, offsetSec, progStart, progEnd, opts){
      instant — poster, picture, now-bar and guide can never
      disagree, including on first load and after a silent swap. */
   updateNowBar(); renderGuide();
+  if(typeof renderCards==="function")renderCards(); /* Build 51 atomic rename */
   state.paused=false; /* flipping channels always lands LIVE */
   /* Hard TUNING cap: a fresh flip arms the 12s timer. A silent
      swap / recovery re-tune (keepAttempts / recovery) never
@@ -4320,14 +4434,25 @@ function tune(idx, opts){
   state.chIdx=((idx%CHANNELS.length)+CHANNELS.length)%CHANNELS.length;
   var ch=CHANNELS[state.chIdx];
   var now=Date.now()/1000, prog=programAt(ch, now);
-  /* Build 49: flipping in near a slot end holds that title for
-     4 minutes — a minute/slot boundary seconds after the flip
-     must never cycle the listing to the next show mid-tune. */
-  if(!prog.show.hls&&prog.end-now<240)prog={show:prog.show,idx:prog.idx,start:prog.start,end:now+240,offset:prog.offset};
-  /* Build 50: flipping INTO CH 135 kills the prior channel's
-     audio and engages the opaque cover before static, bug or
-     any render — entry order can never leak sound or branding. */
-  if(prog.show.yt){ killPreviousAudio(true); ytCover(); clearTimeout(ytCoverGuardTimer); }
+  /* Build 51: pilot slots are locked >=15 minutes in the
+     schedule itself, so no flip-time hold extension is
+     needed — the displayed end is the real scheduled end,
+     and a rename happens only when the slot truly ends.
+     Prior audio dies FIRST, before static, bug, scroll or
+     any render, on every channel (CH 76/87/125/10 bleed):
+     the tuning slate can never carry the old channel. */
+  /* Session lock: flipping into a pilot slot with under 15
+     minutes left extends that slot by whole loops of the
+     same title, so the listing the viewer just landed on is
+     locked for at least 15 minutes from the flip — guide,
+     player, now-bar, Up-next and highlights all show that
+     same extended end, and the title loops invisibly. */
+  if(prog.show.pilot&&!prog.show.hls&&!prog.show.yt)
+    prog={show:prog.show,idx:prog.idx,start:prog.start,
+          end:slotEndAfter(prog.show,prog.end,900),offset:prog.offset};
+  killPreviousAudio(!!prog.show.yt);
+  closeAudioGate();
+  if(prog.show.yt){ ytCover(); clearTimeout(ytCoverGuardTimer); }
   if(!opts.quiet){ staticBurst(); showBug("CH "+ch.num+" · "+ch.call);
     if(window.innerWidth<=980)document.getElementById("screenSlot").scrollIntoView({behavior:"smooth",block:"start"}); }
   loadShow(prog.show, prog.offset, prog.start, prog.end, opts.recovery?{recovery:true}:undefined);
@@ -4338,16 +4463,15 @@ function tune(idx, opts){
 function airingFor(show, now){
   var ch=show.ch, cum=0, i;
   for(i=0;i<ch.shows.length;i++){ if(ch.shows[i]===show)break; cum+=ch.shows[i].schedDur; }
-  var dayStart=new Date(now*1000); dayStart.setHours(0,0,0,0);
-  var base=dayStart.getTime()/1000+cum;
-  var start=base+Math.floor((now-base)/ch.total)*ch.total;
+  /* Build 51: same epoch grid as programAt. */
+  var start=cum+Math.floor((now-cum)/ch.total)*ch.total;
   if(now>=start+show.schedDur) start+=ch.total;
   return {start:start, end:start+show.schedDur, onair:now>=start&&now<start+show.schedDur};
 }
 var lockNote=document.getElementById("lockNote"), lockTimer=null, lockChIdx=0;
 function showLockNote(show, start){
   document.getElementById("lockText").textContent=
-    "🔒 "+show.title+" isn't on yet — it starts at "+fmtTime(new Date(start*1000))+" on CH "+show.ch.num+".";
+    "🔒 "+show.title+" isn't on yet — it starts at "+fmtBoundary(start)+" on CH "+show.ch.num+".";
   lockChIdx=CHANNELS.indexOf(show.ch);
   document.getElementById("lockFlip").textContent="Watch CH "+show.ch.num+" now";
   lockNote.hidden=false;
@@ -4374,8 +4498,27 @@ video.addEventListener("canplay",function(){
 video.addEventListener("loadeddata",function(){
   if(!state.paused&&pictureRecentlyMoving(2500))hidePoster();
 });
+var loopSeekAt=0;
 video.addEventListener("timeupdate",function(){
-  if(!video.paused&&video.readyState>=2)notePictureTime(video.currentTime||0);
+  if(video.paused||video.readyState<2)return;
+  /* Build 51 invisible loop: a short pilot title reaching its
+     playable end inside its locked slot seeks back to its
+     head (past the title card, before the credit tail) with
+     listing/end/session untouched. The seek is not a stall:
+     baselines reset and the audio gate stays open. */
+  var sh=state.show;
+  if(sh&&!sh.yt&&!sh.hls&&(sh.loops||1)>1&&!state.paused
+     &&Date.now()-loopSeekAt>2000
+     &&(video.currentTime||0)>=(sh.head||0)+(sh.playDur||sh.schedDur)-0.35
+     &&state.progEnd-Date.now()/1000>3){
+    loopSeekAt=Date.now();
+    try{video.currentTime=sh.head||0;}catch(e){}
+    lastPictureCt=-1; lastFrameMediaTime=-1;
+    lastPictureAdvanceAt=Date.now();
+    if(attempt)attempt.stallStage=0;
+    return;
+  }
+  notePictureTime(video.currentTime||0);
 });
 video.addEventListener("playing",function(){
   /* "playing" alone is not proof: a stream can fire it and then
@@ -4384,9 +4527,9 @@ video.addEventListener("playing",function(){
      (notePictureTime / frameStep / watchdog, within ~1s of a real
      start). The watchdog stays on as a freeze detector. */
   mainBuffering=false;
-  /* Sound carries: if this start was forced muted, unmute now
-     that it's playing (prior interaction usually allows it). */
-  if(soundWanted&&video.muted&&!state.paused){ video.muted=false; video.volume=soundVolume; }
+  /* Build 51: "playing" alone does not open the audio gate —
+     presented frames / advancing clock do (markPictureMoving),
+     so a frozen first frame never carries audio. */
   syncControls();
   if(tuneStartedAt){console.log("[tune] CH "+CHANNELS[state.chIdx].num+" "+(state.show?state.show.title:"")+" playing in "+((Date.now()-tuneStartedAt)/1000).toFixed(1)+"s");tuneStartedAt=0;}
   if(!warmStarted){warmStarted=true;setTimeout(warmCurrentShows,800);}
@@ -4416,22 +4559,21 @@ video.addEventListener("error",function(){
 video.addEventListener("ended",function(){
   if(state.paused||!state.show||state.show.yt||state.show.hls)return;
   if(tuneSession&&!tuneSession.confirmed){ retrySameTitle(); return; }
-  /* Build 50 absolute lock: a short locked title ending inside
-     the first 4 minutes of a tune (CH 7's 80-second doc joined
-     near its end) loops the SAME title from its head — an
-     ended event at a minute/slot boundary never renames the
-     listing to the next show mid-tune. Rollover to what's
-     scheduled is only for a confirmed show watched 4+ minutes. */
-  if(tuneSession&&Date.now()-tuneSession.flipAt<240000){
-    var nowE=Date.now()/1000;
-    loadShow(tuneSession.show,tuneSession.show.head||0,nowE,
-      nowE+Math.max(tuneSession.show.schedDur,240),
+  /* Build 51 locked slot: the file ending inside its slot
+     (a short title looping, or the credit tail) loops the
+     SAME title from its head with the listing, end time and
+     session untouched. A rename happens only when the slot
+     truly ends — then tune() renames guide, player, now-bar,
+     Up-next and highlights atomically in one loadShow. */
+  var nowE=Date.now()/1000;
+  if(nowE<state.progEnd-2){
+    loadShow(state.show,state.show.head||0,state.progStart,state.progEnd,
       {backup:state.backup,keepAttempts:true});
     return;
   }
   if(state.backup||(attempt&&attempt.renamed)){
-    var now=Date.now()/1000;
-    loadShow(state.show,state.show.head||0,now,now+state.show.schedDur,
+    var pd=state.show.playDur||state.show.schedDur;
+    loadShow(state.show,state.show.head||0,nowE,nowE+pd*(state.show.loops||1),
       {backup:true,keepAttempts:true});
     return;
   }
@@ -4454,14 +4596,14 @@ function updateNowBar(){
   if(typeof ytFrame!=="undefined"&&ytFrame)ytFrame.title=s.title;
   document.getElementById("nowMeta").textContent=s.hls?("● LIVE · "+ch.name):(s.year+" · "+fmtDur(s.dur)+" · "+ch.name);
   document.getElementById("nowDesc").textContent=s.desc;
-  document.getElementById("tEnd").textContent=s.hls?"Live now":"Ends "+fmtTime(new Date(state.progEnd*1000));
+  document.getElementById("tEnd").textContent=s.hls?"Live now":"Ends "+fmtBoundary(state.progEnd);
   /* Build 50: Up next walks from the exact Ends instant above
      (scheduleAfter), so the first Up-next time IS the Ends
      time and every later one chains from the previous end —
      never earlier than Ends, never in the past, never a repeat
      of the show in the picture or of itself. */
   var names=scheduleAfter(ch, state.progEnd, s.title, 3).map(function(p){
-    return "<b>"+esc(p.show.title)+"</b> "+fmtTime(new Date(p.start*1000));
+    return "<b>"+esc(p.show.title)+"</b> "+fmtBoundary(p.start);
   });
   document.getElementById("upNext").innerHTML="Up next on CH "+ch.num+": "+names.join(" &nbsp;·&nbsp; ");
   tickProgress();
@@ -4481,7 +4623,7 @@ function tickProgressInner(){
   var ctNow=video.currentTime||0;
   if(!state.paused&&!video.paused&&video.readyState>=2
      &&lastTickCt>=0&&ctNow>lastTickCt+0.2&&ctNow<lastTickCt+2.5){
-    hideTuning(); hidePoster();
+    hideTuning(); hidePoster(); openAudioGate();
     if(attempt){attempt.succeeded=true;attempt.stallStage=0;}
     if(tuneSession)tuneSession.confirmed=true;
     lastPictureAdvanceAt=Date.now();
@@ -4500,7 +4642,7 @@ function tickProgressInner(){
       lockReloadAt=Date.now();
       var locked=tuneSession.show, nowS=Date.now()/1000;
       loadShow(locked,locked.yt?liveOffset():(locked.head||0),
-        state.progStart,Math.max(state.progEnd,nowS+240),
+        state.progStart,slotEndAfter(locked,state.progEnd,60),
         {backup:state.backup,keepAttempts:true,forceReload:!!locked.yt});
       return;
     }
@@ -4525,7 +4667,8 @@ function tickProgressInner(){
        named show keeps its slot until the viewer flips; only a
        scheduled show that actually played rolls to what's next. */
     if(state.backup||(attempt&&(attempt.renamed||!attempt.succeeded))){
-      state.progEnd=now+600;
+      /* Build 51: extend by whole loops on the slot grid. */
+      state.progEnd=slotEndAfter(state.show,state.progEnd,60);
       if(tuneSession)tuneSession.end=state.progEnd;
       /* Build 50: Ends + Up-next refresh with the extension —
          a stale past Ends beside a future guide end was the
@@ -4535,9 +4678,14 @@ function tickProgressInner(){
     /* Build 49: roll to the next show only after a confirmed
        picture actually played through its slot — never a
        boundary rename seconds after a flip. */
-    if(tuneSession&&(!tuneSession.confirmed
-       ||Date.now()-tuneSession.flipAt<240000)){
-      state.progEnd=now+240; tuneSession.end=state.progEnd;
+    if(tuneSession&&!tuneSession.confirmed){
+      /* Build 51: an unconfirmed title never renames at a
+         boundary; its slot extends by whole loops until the
+         picture confirms or recovery renames once. A
+         confirmed show whose slot truly ended rolls over
+         atomically below, however soon after the flip. */
+      state.progEnd=slotEndAfter(state.show,state.progEnd,60);
+      tuneSession.end=state.progEnd;
       updateNowBar(); renderGuide(); return;
     }
     tune(state.chIdx,{quiet:true}); return;
@@ -4580,7 +4728,7 @@ function renderGuide(){
         var owner=CHANNELS.indexOf(lockedShow.ch);
         cur={show:lockedShow,ci:owner>=0?owner:ci,
              idx:lockedShow.ch.shows.indexOf(lockedShow),
-             start:state.progStart,end:Math.max(state.progEnd,now+60)};
+             start:state.progStart,end:state.progEnd};
       }
       /* Build 50: the next cell starts at exactly the now-cell
          end shown beside it (scheduleAfter) — same instant as
@@ -4594,13 +4742,13 @@ function renderGuide(){
           +'<span class="num"><em>'+ch.num+'</em> '+ch.call+'</span><span class="nm">'+esc(ch.name)+'</span></button>';
       html+='<div class="track">';
       html+='<button type="button" class="prog now-cell onair'+(ci===state.chIdx?" tuned-prog":"")+'" data-show="'+cur.ci+':'+cur.idx+'" data-start="'+cur.start+'" data-end="'+cur.end+'" '
-        +'aria-label="'+esc(cur.show.title)+' on channel '+ch.num+', on now, ends '+fmtTime(new Date(cur.end*1000))+'">'
+        +'aria-label="'+esc(cur.show.title)+' on channel '+ch.num+', on now, ends '+fmtBoundary(cur.end)+'">'
         +'<span class="pt">'+esc(cur.show.title)+'</span>'
-        +'<span class="pm">● ON NOW · ends '+fmtTime(new Date(cur.end*1000)).replace(/ [AP]M$/,"")+'</span></button>';
+        +'<span class="pm">● ON NOW · ends '+fmtBoundary(cur.end).replace(/ [AP]M$/,"")+'</span></button>';
       html+='<button type="button" class="prog next-cell future" data-show="'+ci+':'+nxt.idx+'" data-start="'+nxt.start+'" data-end="'+nxt.end+'" '
-        +'aria-label="'+esc(nxt.show.title)+' on channel '+ch.num+'. Not on yet, starts '+fmtTime(new Date(nxt.start*1000))+'">'
+        +'aria-label="'+esc(nxt.show.title)+' on channel '+ch.num+'. Not on yet, starts '+fmtBoundary(nxt.start)+'">'
         +'<span class="pt">'+esc(nxt.show.title)+'</span>'
-        +'<span class="pm">'+(cur.show.hls?'● LIVE NOW':'🔒 '+fmtTime(new Date(nxt.start*1000)))+'</span></button>';
+        +'<span class="pm">'+(cur.show.hls?'● LIVE NOW':'🔒 '+fmtBoundary(nxt.start))+'</span></button>';
       html+='</div></div>';
     });
   });
@@ -4712,6 +4860,7 @@ function syncControls(){
     ms.setAttribute("aria-pressed",soundWanted?"true":"false");}
 }
 function applySoundChoice(){
+  if(soundWanted)audioGateClosed=false; /* explicit viewer tap */
   video.volume=soundVolume;
   video.muted=!soundWanted;
   if(state.show&&state.show.yt){
@@ -4733,7 +4882,7 @@ document.addEventListener("pointerdown",function(e){
   if(!soundWanted||state.paused)return;
   if(e.target.closest&&e.target.closest("button,input,a"))return;
   if(state.show&&state.show.yt){ ytKnownMuted=null; ytSyncSound(); ytRetrySound(); }
-  else if(video.muted){ video.muted=false; video.volume=soundVolume; }
+  else if(video.muted&&pictureRecentlyMoving(3000)){ audioGateClosed=false; video.muted=false; video.volume=soundVolume; }
 },{passive:true});
 /* Volume slider: one control for archive streams, live news and
    the JF Transit embed. Dragging above zero turns sound on;
@@ -4788,7 +4937,7 @@ function playToLive(){
        if the picture had confirmed. */
     state.paused=false;
     loadShow(tuneSession.show,liveOffset(),state.progStart,
-      Math.max(state.progEnd,now+600),
+      slotEndAfter(tuneSession.show,state.progEnd,60),
       {backup:state.backup,keepAttempts:true,forceReload:!!tuneSession.show.yt});
     return;
   }
@@ -5052,14 +5201,12 @@ document.addEventListener("keydown",function(e){
 });
 
 /* ---------- this week: six highlights, that's it ---------- */
-var HIGHLIGHTS=[
-  ["BALLNOW",null],
-  ["INDIE1",null],
-  ["NEWSNY",null],
-  ["BLEEP",null],
-  ["ROMANCE","Charade"],
-  ["JF","2026 Was a BIG Year at Concourse Yard!"]
-];
+/* Build 51: highlights read the SAME schedule as the guide,
+   player and now-bar — each card is what is on that channel
+   right now (the locked session title on the tuned channel),
+   re-rendered with the guide, on the minute, and atomically
+   inside every loadShow rename. No fixed titles going stale. */
+var HIGHLIGHTS=["BALLNOW","INDIE1","NEWSNY","BLEEP","ROMANCE","JF"];
 function fmtDayTime(epochSec){
   var d=new Date(epochSec*1000), today=new Date();
   var day=d.toDateString()===today.toDateString()?"Today"
@@ -5068,31 +5215,31 @@ function fmtDayTime(epochSec){
 }
 function renderCards(){
   var now=Date.now()/1000, items=[];
-  HIGHLIGHTS.forEach(function(h){
-    var ci=CHANNELS.findIndex(function(c){return c.call===h[0];});
+  HIGHLIGHTS.forEach(function(call){
+    var ci=CHANNELS.findIndex(function(c){return c.call===call;});
     if(ci<0)return;
-    var si=h[1]?CHANNELS[ci].shows.findIndex(function(x){return x.title===h[1];}):0;
-    if(si<0)return;
-    var show=CHANNELS[ci].shows[si];
-    items.push({ci:ci,si:si,show:show,air:airingFor(show,now)});
+    var ch=CHANNELS[ci], prog=programAt(ch,now);
+    if(ci===state.chIdx&&tuneSession&&tuneSession.chIdx===ci&&state.show){
+      prog={show:tuneSession.show,idx:tuneSession.show.ch.shows.indexOf(tuneSession.show),
+            start:state.progStart,end:state.progEnd};
+    }
+    items.push({ci:ci,si:prog.idx,show:prog.show,
+      air:{start:prog.start,end:prog.end,onair:true}});
   });
-  items.sort(function(a,b){return a.air.start-b.air.start;});
   document.getElementById("cards").innerHTML=items.map(function(it){
     var ch=CHANNELS[it.ci];
-    return '<button type="button" class="card" data-card="'+it.ci+':'+it.si+'" aria-label="'+esc(it.show.title)+' on channel '+ch.num+', '+(it.air.onair?'on now':'starts '+fmtDayTime(it.air.start))+'">'
+    return '<button type="button" class="card" data-card="'+it.ci+':'+it.si+'" aria-label="'+esc(it.show.title)+' on channel '+ch.num+', on now, ends '+fmtBoundary(it.air.end)+'">'
       +'<span class="cnum">'+ch.num+'</span>'
       +'<span class="cbody"><span class="ct">'+esc(it.show.title)+'</span>'
-      +'<span class="cm">'+esc(ch.name)+' · '+(it.air.onair?'on now, ends '+fmtTime(new Date(it.air.end*1000)):'<b>'+fmtDayTime(it.air.start)+'</b>')+'</span></span>'
-      +(it.air.onair?'<span class="play">● WATCH</span>':'<span class="play locked">🔒 '+fmtDayTime(it.air.start)+'</span>')
+      +'<span class="cm">'+esc(ch.name)+' · '+(it.show.hls?'live now':'on now, ends '+fmtBoundary(it.air.end))+'</span></span>'
+      +'<span class="play">● WATCH</span>'
       +'</button>';
   }).join("");
 }
 document.getElementById("cards").addEventListener("click",function(e){
   var card=e.target.closest("[data-card]"); if(!card)return;
   var p=card.getAttribute("data-card").split(":");
-  var show=CHANNELS[+p[0]].shows[+p[1]], air=airingFor(show,Date.now()/1000);
-  if(air.onair) tune(+p[0]);            /* on now: flip and join in progress */
-  else showLockNote(show,air.start);    /* not time yet: locked */
+  tune(+p[0]); /* highlights are on now: flip and join in progress */
 });
 renderCards();
 
@@ -5108,8 +5255,8 @@ setInterval(function(){tickClock();tickProgress();},1000);
    re-render every 15s and on the minute boundary, so an end
    time that just passed is replaced within a second of the
    clock minute turning. */
-setInterval(renderGuide,15000);
-setTimeout(function(){ renderGuide(); setInterval(renderGuide,60000); },
+setInterval(function(){ renderGuide(); renderCards(); },15000);
+setTimeout(function(){ renderGuide(); renderCards(); setInterval(function(){ renderGuide(); renderCards(); },60000); },
   60000-(Date.now()%60000)+250);
 setInterval(renderCards,60000);
 var resizeTimer=null;
@@ -5226,7 +5373,7 @@ function pumpWarm(){
       v.addEventListener("loadedmetadata",finish);
       setTimeout(finish,45000);
       var air=airingFor(show,Date.now()/1000);
-      var off=air.onair?Math.max(0,(show.head||0)+Date.now()/1000-air.start):(show.head||0);
+      var off=air.onair?Math.max(0,(show.head||0)+((Date.now()/1000-air.start)%(show.playDur||show.schedDur))):(show.head||0);
       v.src=show.url+(off>2?"#t="+Math.floor(off):"");
     })(show);
   }
